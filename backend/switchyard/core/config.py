@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     # NetBox platform slug -> Switchyard platform, added to the built-in mapping.
     netbox_platform_map: dict[str, str] = Field(default_factory=dict)
 
+    # Device access
+    device_timeout_seconds: int = 60
+    # TLS verification for API-driven devices (TNSR): true, false or a CA bundle path.
+    device_verify_tls: str = "true"
+    # How many devices a change works on at once.
+    change_concurrency: int = 5
+
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
 

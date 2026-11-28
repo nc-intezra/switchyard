@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-r
 import { api, ApiError } from './api'
 import type { AuditEvent } from './api'
 import { AuthProvider, useAuth } from './auth'
+import { ChangeDetailPage, ChangesPage } from './pages/Changes'
 import CredentialsPage from './pages/Credentials'
 import DevicesPage from './pages/Devices'
 import ExternalServicesPage from './pages/ExternalServices'
@@ -84,6 +85,7 @@ function Shell() {
           </NavLink>
           <NavLink to="/devices">Devices</NavLink>
           <NavLink to="/groups">Groups</NavLink>
+          <NavLink to="/changes">Changes</NavLink>
           {hasRole(user, 'operator') && <NavLink to="/credentials">Credentials</NavLink>}
           <NavLink to="/external-services">External services</NavLink>
           <NavLink to="/audit">Audit log</NavLink>
@@ -107,8 +109,8 @@ function Overview() {
     <section>
       <h2>Overview</h2>
       <p className="muted">
-        Browse devices synced from NetBox, build device groups and manage device credentials.
-        Config changes and the datacenter map arrive in the next steps.
+        Browse devices synced from NetBox, build device groups, manage device credentials, and
+        push config changes with a dry-run first. The datacenter map arrives in the next step.
       </p>
     </section>
   )
@@ -166,6 +168,8 @@ export default function App() {
             <Route index element={<Overview />} />
             <Route path="/devices" element={<DevicesPage />} />
             <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/changes" element={<ChangesPage />} />
+            <Route path="/changes/:id" element={<ChangeDetailPage />} />
             <Route path="/credentials" element={<CredentialsPage />} />
             <Route path="/external-services" element={<ExternalServicesPage />} />
             <Route path="/audit" element={<AuditPage />} />

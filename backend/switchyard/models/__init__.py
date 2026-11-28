@@ -71,6 +71,13 @@ class AuditEvent(Base):
 
 
 # Imported last so its models register on Base and can use utcnow.
+from switchyard.models.changes import (  # noqa: E402
+    Change,
+    ChangeMode,
+    ChangeStatus,
+    ChangeTarget,
+    TargetStatus,
+)
 from switchyard.models.inventory import (  # noqa: E402
     Credential,
     Device,
@@ -82,6 +89,11 @@ from switchyard.models.inventory import (  # noqa: E402
 )
 
 __all__ = [
+    "Change",
+    "ChangeMode",
+    "ChangeStatus",
+    "ChangeTarget",
+    "TargetStatus",
     "AuditEvent",
     "AuthSource",
     "Credential",
