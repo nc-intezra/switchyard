@@ -31,6 +31,20 @@ class Settings(BaseSettings):
     ldap_group_admin: str = ""
     ldap_timeout_seconds: int = 5
 
+    # Fernet key(s) for device credentials, comma-separated, newest first.
+    credential_key: SecretStr | None = None
+
+    # NetBox
+    netbox_url: str | None = None
+    netbox_token: SecretStr | None = None
+    # true, false, or a path to a CA bundle for an enterprise-CA-signed NetBox.
+    netbox_verify_tls: str = "true"
+    netbox_sync_interval_minutes: int = 15
+    # Which NetBox device statuses to import.
+    netbox_statuses: list[str] = Field(default_factory=lambda: ["active", "staged", "planned"])
+    # NetBox platform slug -> Switchyard platform, added to the built-in mapping.
+    netbox_platform_map: dict[str, str] = Field(default_factory=dict)
+
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
 

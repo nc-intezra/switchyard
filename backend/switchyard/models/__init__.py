@@ -68,3 +68,30 @@ class AuditEvent(Base):
     client_addr: Mapped[str | None] = mapped_column(String(64))
     detail: Mapped[dict | None] = mapped_column(JSON)
     message: Mapped[str | None] = mapped_column(Text)
+
+
+# Imported last so its models register on Base and can use utcnow.
+from switchyard.models.inventory import (  # noqa: E402
+    Credential,
+    Device,
+    DeviceGroup,
+    InventorySource,
+    Rack,
+    Site,
+    SyncRun,
+)
+
+__all__ = [
+    "AuditEvent",
+    "AuthSource",
+    "Credential",
+    "Device",
+    "DeviceGroup",
+    "InventorySource",
+    "Rack",
+    "Role",
+    "Site",
+    "SyncRun",
+    "User",
+    "utcnow",
+]

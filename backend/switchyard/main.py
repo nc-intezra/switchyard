@@ -1,5 +1,7 @@
 """Application factory. Run with: uvicorn switchyard.main:app"""
 
+import asyncio
+import contextlib
 import logging
 from contextlib import asynccontextmanager
 
@@ -7,14 +9,39 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from switchyard import __version__
+from switchyard.api.inventory_routes import router as inventory_router
 from switchyard.api.routes import router
 from switchyard.auth.ldap import LdapAuthenticator
 from switchyard.auth.service import ensure_bootstrap_admin
 from switchyard.core.config import Settings, get_settings
 from switchyard.core.db import Database
 from switchyard.core.metrics import Metrics, MetricsMiddleware
+from switchyard.core.secrets import SecretBox
+from switchyard.inventory.netbox import NetBoxClient
+from switchyard.inventory.sync import SyncBusy, run_sync
 
 log = logging.getLogger("switchyard")
+
+
+async def _sync_loop(app: FastAPI, settings: Settings) -> None:
+    """Sync from NetBox on start and then every netbox_sync_interval_minutes."""
+    interval = settings.netbox_sync_interval_minutes * 60
+
+    def once() -> None:
+        transport = getattr(app.state, "netbox_transport", None)  # set by tests
+        client = NetBoxClient.from_settings(settings, transport=transport)
+        try:
+            with app.state.db.sessionmaker() as db, contextlib.suppress(SyncBusy):
+                run_sync(db, settings, trigger="schedule", actor="scheduler", client=client)
+        finally:
+            client.close()
+
+    while True:
+        try:
+            await asyncio.to_thread(once)
+        except Exception:
+            log.exception("Scheduled NetBox sync crashed")
+        await asyncio.sleep(interval)
 
 
 def create_app(
@@ -29,7 +56,18 @@ def create_app(
     async def lifespan(app: FastAPI):
         with app.state.db.sessionmaker() as db:
             ensure_bootstrap_admin(db, settings)
+        task = None
+        if (
+            settings.netbox_url
+            and settings.netbox_token
+            and settings.netbox_sync_interval_minutes > 0
+        ):
+            task = asyncio.create_task(_sync_loop(app, settings))
         yield
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
     app = FastAPI(
         title="Switchyard",
@@ -43,6 +81,10 @@ def create_app(
     app.state.settings = settings
     app.state.db = Database(settings.database_url)
     app.state.metrics = Metrics()
+    key = settings.credential_key.get_secret_value() if settings.credential_key else None
+    app.state.secrets = SecretBox(key)
+    if not app.state.secrets.available:
+        log.warning("SWITCHYARD_CREDENTIAL_KEY is not set; device credentials can't be stored")
     app.state.ldap = ldap or (LdapAuthenticator(settings) if settings.ldap_enabled else None)
 
     app.add_middleware(MetricsMiddleware, metrics=app.state.metrics)
@@ -53,6 +95,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
     )
     app.include_router(router)
+    app.include_router(inventory_router)
     app.add_api_route("/metrics", lambda: app.state.metrics.render(), include_in_schema=False)
     return app
 
