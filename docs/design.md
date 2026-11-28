@@ -126,8 +126,8 @@ duplicating it. Devices not yet in NetBox can be added to a small local
 inventory.
 
 Device credentials are stored in Switchyard's database in an encrypted field,
-never in NetBox. Values are encrypted with an authenticated cipher (AES-GCM via
-`cryptography`'s Fernet) using a key from `SWITCHYARD_CREDENTIAL_KEY`, kept
+never in NetBox. Values are encrypted with authenticated encryption (Fernet from
+the `cryptography` library) using a key from `SWITCHYARD_CREDENTIAL_KEY`, kept
 outside the database. The API accepts credentials but never returns them, and
 the key can be rotated by re-encrypting stored values with a new one.
 
