@@ -733,30 +733,72 @@ Point your load balancer or uptime monitor at it.
 | `switchyard_http_request_duration_seconds` | `method`, `route` | API latency histogram |
 | `switchyard_logins_total` | `source`, `outcome` | Sign-ins by `local` or `ldap`, success or failure |
 
-A scrape config:
+A useful alert is a jump in `switchyard_logins_total{outcome="failure"}`.
+
+## Metrics API tokens
+<!-- index: /metrics!tokens; metrics tokens; API token; Prometheus!scrape config; Your account dialog -->
+
+`/metrics` needs a per-user API token, sent as `Authorization: Bearer <token>`.
+A request without a valid token gets `401`. A sign-in session token does not
+open `/metrics`, and a metrics token opens nothing else.
+
+To set up Prometheus:
+
+1. Create a dedicated local `viewer` account for Prometheus (see [Local
+   accounts](#local-accounts)) and sign in as it. Any role can hold a token,
+   but a low-privilege account limits the damage if the token leaks.
+2. Click the user name in the top bar. In the **Your account** dialog, under
+   **Metrics API token**, click **Generate token**.
+3. Copy the token from the green box. It is shown only once; Switchyard keeps
+   only a SHA-256 hash of it.
+4. Save it where Prometheus can read it, for example
+   `/etc/prometheus/switchyard.token`, mode `0400`, owned by the Prometheus
+   user.
+5. Add a scrape job. The dialog's **Prometheus scrape config** section has one
+   ready to copy:
 
 ```yaml
 scrape_configs:
   - job_name: switchyard
     scheme: https
     metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/switchyard.token
     static_configs:
       - targets: ["switchyard.corp.example.com"]
+    # In the internal TLS mode, trust Caddy's root:
+    # tls_config:
+    #   ca_file: /etc/prometheus/switchyard-root.crt
 ```
 
-A useful alert is a jump in `switchyard_logins_total{outcome="failure"}`.
+Check it by hand:
 
-## Securing /metrics
-<!-- index: /metrics!tokens; metrics tokens; /metrics!securing -->
+```sh
+curl -H "Authorization: Bearer $(cat switchyard.token)" https://switchyard.corp.example.com/metrics
+```
 
-In 1.0.0, `/metrics` is served without authentication so Prometheus can scrape
-it. If untrusted clients can reach the GUI, limit who can reach `/metrics`, for
-example with a firewall rule or a `remote_ip` matcher in Caddy.
+![Generating a token](../../screenshots/metrics-tokens/2-token-generated.png)
 
-> **Coming next:** per-user tokens for `/metrics`. Each user will find their
-> token by clicking their name in the top bar, and Prometheus will send it as a
-> bearer token. This section will describe issuing, using and revoking tokens
-> once that change is released.
+How tokens behave:
+
+- Each user has at most one token: `sy_` followed by 256 random bits. The
+  dialog shows its first characters, when it was created and when it was last
+  used.
+- **Regenerate** replaces it, and the old token stops working at once.
+  **Revoke** removes it. Both ask for confirmation.
+- A token stops working when its user is deactivated.
+- An admin can revoke anyone's token: `DELETE /api/users/{id}/api-token`.
+- Creating, regenerating and revoking are in the audit log as
+  `api_token.create`, `api_token.regenerate` and `api_token.revoke`, with the
+  token's prefix only.
+
+Users can also manage their own token through the API with `GET`, `POST` and
+`DELETE /api/auth/me/api-token`, using their sign-in token. `POST` returns the
+new token once.
+
+**Upgrading from 1.0.0:** `/metrics` used to be open. After upgrading, existing
+scrapers get `401` until they are given a token.
 
 ## Logs
 <!-- index: logs; journalctl -->
@@ -832,7 +874,8 @@ off. Delete them by hand to remove everything.
 - [ ] Directory sign-in uses `ldaps://`, and the service account is read-only.
 - [ ] The NetBox token is read-only.
 - [ ] Device accounts in credentials have only the rights they need.
-- [ ] `/metrics` is reachable only by your Prometheus servers.
+- [ ] Prometheus scrapes `/metrics` with a token from a dedicated `viewer`
+      account, stored in a file only Prometheus can read.
 - [ ] The settings file is mode `0640`, owned by `root:switchyard`.
 - [ ] Database backups are taken and a restore has been tested.
 
@@ -843,6 +886,7 @@ off. Delete them by hand to remove everything.
 | --- | --- |
 | `switchyard-api` won't start | Check `journalctl -u switchyard-api`. Usually the database URL or password, or PostgreSQL not running |
 | `switchyard-web` won't start | In `files` mode, `tls.crt` or `tls.key` is missing or unreadable by the `switchyard` group |
+| Prometheus gets `401` from `/metrics` | No token, a revoked or regenerated token, or its user is deactivated. Generate a new one |
 | Browser warns about the certificate | In `internal` mode, the CA root isn't trusted yet. Otherwise `SWITCHYARD_HOSTNAME` doesn't match the name in the browser |
 | Nobody from AD can sign in | Check the audit log reason for `auth.login`. `directory_unavailable`: Switchyard can't reach or bind to the DC. Otherwise check the base DN, filter and group DNs |
 | One AD user can't sign in | They aren't directly in one of the three role groups |
@@ -887,6 +931,7 @@ outcome, the client address and a detail record.
 | `inventory.sync` | A NetBox sync runs, on schedule or on demand |
 | `floor_plan.create`, `floor_plan.update`, `floor_plan.delete` | An admin changes a floor plan |
 | `rack.position` | An admin sets or clears a rack's position |
+| `api_token.create`, `api_token.regenerate`, `api_token.revoke` | A metrics API token is created, replaced or revoked |
 | `change.create` | Someone saves a change |
 | `change.dry_run` | A dry-run runs |
 | `change.apply`, `change.apply.device` | A change is applied, overall and per device, with the diff applied |
@@ -910,7 +955,8 @@ OpenAPI spec at `/api/openapi.json`. Sign in with `POST /api/auth/login`
 | Endpoint | Minimum role |
 | --- | --- |
 | `GET /api/health`, `POST /api/auth/login` | none |
-| `GET /api/auth/me` | any signed-in user |
+| `GET /api/auth/me`, `GET`, `POST`, `DELETE /api/auth/me/api-token` | any signed-in user |
+| `GET /metrics` | a metrics API token (`Authorization: Bearer sy_…`) |
 | `GET /api/devices`, `/api/devices/{id}`, `/api/sites`, `/api/racks` | viewer |
 | `GET /api/groups`, `/api/groups/{id}/devices`, `POST /api/groups/preview` | viewer |
 | `GET /api/changes`, `/api/changes/{id}`, `/api/platforms` | viewer |
@@ -919,7 +965,7 @@ OpenAPI spec at `/api/openapi.json`. Sign in with `POST /api/auth/login`
 | `POST /api/changes`, `POST /api/changes/{id}/dry-run`, `/apply`, `/confirm`, `/rollback` | operator |
 | `POST`, `PATCH`, `DELETE /api/groups…` | operator |
 | `POST /api/inventory/sync`, `GET /api/credentials` | operator |
-| `GET`, `POST`, `PATCH /api/users…` | admin |
+| `GET`, `POST`, `PATCH /api/users…`, `DELETE /api/users/{id}/api-token` | admin |
 | `POST`, `PATCH`, `DELETE /api/credentials…` | admin |
 | `POST`, `PATCH`, `DELETE /api/devices…` | admin |
 | `POST`, `PATCH`, `DELETE /api/floor-plans…`, `PUT /api/racks/{id}/position` | admin |

@@ -92,7 +92,8 @@ The top menu has these tabs:
 | External services | NetBox and its sync status |
 | Audit log | Who did what, and when |
 
-Operators and admins also see **Credentials**.
+Operators and admins also see **Credentials**. Click your name at the right
+of the top bar to open [Your account](#your-account).
 
 # The Overview
 <!-- index: Overview; warnings -->
@@ -313,9 +314,31 @@ curl -s -H "Authorization: Bearer $TOKEN" "$HOST/api/audit?action=change.apply&l
 
 Tokens last as long as a GUI sign-in (60 minutes by default).
 
-> **Coming next:** a personal token for the `/metrics` endpoint, shown when you
-> click your name in the top bar. This section will explain it once it is
-> released.
+# Your account
+<!-- index: Your account dialog; account; metrics tokens; API token; /metrics -->
+
+Click your name in the top bar to open **Your account**. It shows your user
+name, display name, role and where you sign in from (local or directory).
+
+![Your account](../../screenshots/metrics-tokens/1-account-no-token.png)
+
+## Metrics API token
+
+The **Metrics API token** section is for monitoring. A token lets Prometheus
+(or `curl`) read Switchyard's `/metrics` page, and nothing else. Your
+monitoring team will tell you if you need one; usually they use a dedicated
+account.
+
+- **Generate token** creates one. Copy it from the green box with **Copy**: it
+  is shown only once.
+- After that, the section shows the token's first characters, when it was
+  created and when it was last used.
+- **Regenerate** makes a new token; the old one stops working at once.
+  **Revoke** deletes it. Each asks you to confirm.
+- **Prometheus scrape config** holds a ready-to-copy job for Prometheus.
+
+Treat the token like a password. Creating, regenerating and revoking it are
+recorded in the audit log, with only its first characters.
 
 # Glossary
 <!-- index: glossary -->
@@ -334,6 +357,7 @@ Tokens last as long as a GUI sign-in (60 minutes by default).
 | Floor space | The floor and room part of a TIA-606-C ID, such as `1A` |
 | Group | A saved search for devices over NetBox data |
 | Merge | Add the candidate to the running config |
+| Metrics API token | A personal token that lets Prometheus read `/metrics` |
 | NetBox | The source of truth Switchyard reads sites, racks and devices from |
 | Replace | Make the candidate the whole config |
 | Rollback | Restore the config a device had before a change |
