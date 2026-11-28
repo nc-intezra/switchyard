@@ -21,7 +21,7 @@ and routers, one device or a whole group at a time. Every change gets a
 dry-run first, which asks each device what would change and shows the diff.
 Only then can it be applied.
 
-Version 1.0.0 supports these platforms:
+Version 1.1.0 supports these platforms:
 
 | Platform | How Switchyard talks to it |
 | --- | --- |
@@ -137,8 +137,8 @@ download, and install it:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-sudo apt install ./switchyard_1.0.0-1_amd64.deb      # Debian, Ubuntu
-sudo dnf install ./switchyard-1.0.0-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
+sudo apt install ./switchyard_1.1.0-1_amd64.deb      # Debian, Ubuntu
+sudo dnf install ./switchyard-1.1.0-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
 ```
 
 The install:
@@ -205,7 +205,7 @@ systemctl status switchyard-api switchyard-web
 curl -k https://localhost/api/health
 ```
 
-`/api/health` returns `{"status": "ok", "version": "1.0.0"}`. Open
+`/api/health` returns `{"status": "ok", "version": "1.1.0"}`. Open
 `https://<SWITCHYARD_HOSTNAME>` and sign in with the bootstrap admin.
 
 ## With Docker Compose
@@ -214,7 +214,7 @@ curl -k https://localhost/api/health
 From a checkout of the repository at the release tag:
 
 ```sh
-git clone --branch v1.0.0 https://github.com/nc-intezra/switchyard
+git clone --branch v1.1.0 https://github.com/nc-intezra/switchyard
 cd switchyard
 cp .env.example .env
 ```
@@ -436,7 +436,7 @@ the directory, so it works even when the domain controllers are down.
 ## Local accounts
 <!-- index: local accounts; users!create; users!deactivate; passwords!local -->
 
-In 1.0.0 local accounts are managed through the API; there is no Users page in
+In 1.1.0 local accounts are managed through the API; there is no Users page in
 the GUI yet. Use the interactive API docs at `https://<host>/api/docs`
 (click **Authorize** and sign in), or `curl`:
 
@@ -565,7 +565,7 @@ These slugs are built in:
 | `juniper_junos` | `junos`, `juniper-junos`, `juniper` |
 | `extreme_exos` | `exos`, `extreme-exos`, `extremexos`, `switch-engine` |
 | `netgate_tnsr` | `tnsr`, `netgate-tnsr` |
-| `unifi_os` | `unifi`, `unifi-os`, `ubiquiti-unifi` (listed, but no driver in 1.0.0) |
+| `unifi_os` | `unifi`, `unifi-os`, `ubiquiti-unifi` (listed, but no driver in 1.1.0) |
 
 Slugs that don't match show under **Unsupported platforms** on the External
 services tab, and those devices can't be picked for a change. If one is really
@@ -610,7 +610,7 @@ names `SWITCHYARD_CREDENTIAL_KEY`, and new credentials can't be saved.
    their dry-run.
 
 To change a password, update the credential with `PATCH
-/api/credentials/{id}` (the GUI only adds and deletes them in 1.0.0); every
+/api/credentials/{id}` (the GUI only adds and deletes them in 1.1.0); every
 device that uses it picks up the new one. A credential still assigned to
 devices can't be deleted: the error lists the devices to move to another
 credential first.
@@ -717,7 +717,7 @@ Racks that can't be placed are listed under the map with the reason:
 `GET /api/health` needs no sign-in and returns the status and version:
 
 ```json
-{"status": "ok", "version": "1.0.0"}
+{"status": "ok", "version": "1.1.0"}
 ```
 
 Point your load balancer or uptime monitor at it.
