@@ -21,7 +21,7 @@ REPO=$(dirname "$HERE")
 VERSION=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$REPO/backend/switchyard/__init__.py")
 [ -n "$VERSION" ] || { echo "build.sh: can't read the version" >&2; exit 1; }
 
-WORK="${WORK:-$REPO/packaging/.build}"
+WORK="$HERE/.build"   # nfpm.yaml expects the staged tree here
 STAGE="$WORK/root"
 OPT="$STAGE/opt/switchyard"
 DIST="$REPO/dist"
@@ -68,7 +68,7 @@ echo "==> Packages"
 NFPM_TGZ="nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
 fetch "https://github.com/goreleaser/nfpm/releases/download/v$NFPM_VERSION/$NFPM_TGZ" "$NFPM_TGZ"
 tar -xzf "$CACHE/$NFPM_TGZ" -C "$WORK" nfpm
-export SWITCHYARD_VERSION="$VERSION" SWITCHYARD_STAGE="$STAGE"
+export SWITCHYARD_VERSION="$VERSION"
 cd "$HERE"
 "$WORK/nfpm" package --config nfpm.yaml --packager deb --target "$DIST/"
 "$WORK/nfpm" package --config nfpm.yaml --packager rpm --target "$DIST/"

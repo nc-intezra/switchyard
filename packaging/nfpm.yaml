@@ -25,7 +25,7 @@ overrides:
       - postgresql-server
 
 contents:
-  - src: ${SWITCHYARD_STAGE}/opt/switchyard
+  - src: ./.build/root/opt/switchyard
     dst: /opt/switchyard
     type: tree
   - src: ./switchyard.env
