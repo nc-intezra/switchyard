@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: switchyard
+      POSTGRES_PASSWORD: ${SWITCHYARD_DB_PASSWORD:?set SWITCHYARD_DB_PASSWORD in .env}
+      POSTGRES_DB: switchyard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U switchyard"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      SWITCHYARD_DATABASE_URL: postgresql+psycopg://switchyard:${SWITCHYARD_DB_PASSWORD}@db:5432/switchyard
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
