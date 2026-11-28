@@ -6,12 +6,13 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from switchyard import __version__
 from switchyard.api.change_routes import router as change_router
 from switchyard.api.datacenter_routes import router as datacenter_router
+from switchyard.api.deps import metrics_user
 from switchyard.api.inventory_routes import router as inventory_router
 from switchyard.api.routes import router
 from switchyard.auth.ldap import LdapAuthenticator
@@ -107,7 +108,12 @@ def create_app(
     app.include_router(inventory_router)
     app.include_router(change_router)
     app.include_router(datacenter_router)
-    app.add_api_route("/metrics", lambda: app.state.metrics.render(), include_in_schema=False)
+    app.add_api_route(
+        "/metrics",
+        lambda: app.state.metrics.render(),
+        dependencies=[Depends(metrics_user)],
+        include_in_schema=False,
+    )
     return app
 
 
