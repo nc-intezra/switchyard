@@ -79,7 +79,7 @@ against real hardware yet.
 ### From a .deb or .rpm
 
 ```sh
-sudo apt install ./switchyard_1.0.0_amd64.deb      # or: sudo dnf install ./switchyard-1.0.0-1.x86_64.rpm
+sudo apt install ./switchyard_1.0.0-1_amd64.deb      # or: sudo dnf install ./switchyard-1.0.0-1.x86_64.rpm
 sudoedit /etc/switchyard/switchyard.env            # database, hostname, TLS, first admin
 sudo systemctl enable --now switchyard.target
 ```

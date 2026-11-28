@@ -11,7 +11,7 @@ Download the package and `SHA256SUMS` from the GitHub release, check it, then:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-sudo apt install ./switchyard_1.0.0_amd64.deb        # Debian, Ubuntu
+sudo apt install ./switchyard_1.0.0-1_amd64.deb        # Debian, Ubuntu
 sudo dnf install ./switchyard-1.0.0-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
 ```
 
