@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+*.db
+certs/*
+!certs/README.md
