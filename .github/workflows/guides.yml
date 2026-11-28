@@ -1,0 +1,43 @@
+name: Guides
+
+# Builds the admin, operator and user guides into PDFs. On a pull request that
+# touches them, the PDFs are a workflow artifact to review. Run it by hand with
+# a tag to attach the PDFs to that existing release.
+on:
+  pull_request:
+    paths:
+      - "docs/guides/**"
+      - "docs/screenshots/**"
+      - ".github/workflows/guides.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the PDFs to this release tag (e.g. v1.0.0). Leave empty to only build."
+        required: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the cover date comes from the last commit to the guides
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core libpango-1.0-0 libpangoft2-1.0-0
+      - run: pip install -r docs/guides/requirements.txt
+      - run: python docs/guides/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guides
+          path: dist/guides/
+          if-no-files-found: error
+      - name: Attach to the release
+        if: inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: gh release upload "$TAG" dist/guides/*.pdf --clobber

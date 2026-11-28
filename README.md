@@ -10,6 +10,11 @@ Netgate TNSR. The current release is 1.0.0; see
 .rpm packages and the release notes. See [docs/design.md](docs/design.md) for the
 architecture, the device driver interface and the delivery plan.
 
+**Guides:** the [Administrator](docs/guides/admin/guide.md),
+[Operator](docs/guides/operator/guide.md) and [User](docs/guides/user/guide.md)
+guides. Each release has them as PDFs with a cover, contents and index; see
+[docs/guides](docs/guides/README.md) to build them.
+
 ## What works today (step 1)
 
 - Local accounts and Active Directory / LDAP sign-in, with `viewer`,

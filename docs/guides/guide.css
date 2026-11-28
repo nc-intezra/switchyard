@@ -1,0 +1,187 @@
+/* Print styles for the Switchyard guides, rendered by WeasyPrint (build.py). */
+
+:root {
+  --ink: #1b2430;
+  --muted: #5b6675;
+  --line: #d8dde4;
+  --accent: #1f6f78;
+  --accent-soft: #e6f2f3;
+  --code-bg: #f4f6f8;
+}
+
+@page {
+  size: Letter;
+  margin: 0.9in 0.85in 0.85in 0.85in;
+  @top-left {
+    content: string(chapter);
+    font: 8.5pt "DejaVu Sans", sans-serif;
+    color: var(--muted);
+  }
+  @bottom-left {
+    content: "@@FOOTER@@";
+    font: 8.5pt "DejaVu Sans", sans-serif;
+    color: var(--muted);
+  }
+  @bottom-right {
+    content: counter(page);
+    font: 8.5pt "DejaVu Sans", sans-serif;
+    color: var(--muted);
+  }
+}
+@page cover {
+  margin: 0;
+  @top-left { content: none; }
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+@page front {
+  @top-left { content: none; }
+}
+
+html {
+  font: 10pt/1.5 "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+  color: var(--ink);
+}
+body { margin: 0; }
+
+/* --- cover ---------------------------------------------------------------- */
+
+.cover {
+  page: cover;
+  height: 11in;
+  box-sizing: border-box;
+  padding: 1.1in 0.9in 0.8in;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--accent) 0, var(--accent) 3.9in, #fff 3.9in);
+  color: #fff;
+  break-after: page;
+}
+.cover .brand { display: flex; align-items: center; gap: 14pt; color: #fff; }
+.cover .brand svg { color: rgba(255, 255, 255, 0.18); }
+.cover .brand span { font-size: 20pt; font-weight: bold; letter-spacing: 0.5pt; }
+.cover-title { margin-top: 0.9in; }
+.cover h1.title {
+  font-size: 34pt;
+  line-height: 1.1;
+  margin: 0;
+  color: #fff;
+  border: 0;
+  string-set: none;
+}
+.cover .subtitle { font-size: 14pt; margin: 10pt 0 0; color: #dff0f1; }
+.cover-meta {
+  margin-top: 1.6in;
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: 1.1in 1fr;
+  row-gap: 8pt;
+  font-size: 11pt;
+}
+.cover-meta dt { color: var(--muted); }
+.cover-meta dd { margin: 0; }
+.cover-foot { margin-top: auto; color: var(--muted); font-size: 8.5pt; }
+
+/* --- contents and index ---------------------------------------------------- */
+
+.toc, .index { page: front; }
+.index { page: auto; }
+h1.front { string-set: chapter content(text); }
+.toc { break-after: page; }
+.toc ul { list-style: none; padding: 0; margin: 0; }
+.toc li a { color: var(--ink); text-decoration: none; display: block; }
+.toc li a::after {
+  content: leader(".") target-counter(attr(href url), page);
+  color: var(--muted);
+}
+.toc .toc-1 { font-weight: bold; margin-top: 9pt; }
+.toc .toc-2 { padding-left: 2.2em; font-size: 9.5pt; }
+.toc .num { display: inline-block; min-width: 2.2em; color: var(--accent); }
+.toc .toc-1 .num { min-width: 2.2em; }
+
+.index { break-before: page; }
+.index .cols { column-count: 2; column-gap: 0.35in; font-size: 9pt; }
+.index .letter { break-inside: avoid-column; }
+.index h3 {
+  color: var(--accent);
+  margin: 10pt 0 3pt;
+  font-size: 11pt;
+  border-bottom: 1px solid var(--line);
+}
+.index ul { list-style: none; padding: 0; margin: 0; }
+.index ul ul { padding-left: 1.2em; }
+.index li { break-inside: avoid; }
+.index a.pg { color: var(--muted); text-decoration: none; }
+.index a.pg::after { content: target-counter(attr(href url), page); }
+
+/* --- body ----------------------------------------------------------------- */
+
+main h1 {
+  break-before: page;
+  string-set: chapter content(text);
+  font-size: 20pt;
+  color: var(--accent);
+  margin: 0 0 14pt;
+  padding-bottom: 6pt;
+  border-bottom: 2px solid var(--accent);
+}
+main h2 { font-size: 13.5pt; margin: 18pt 0 6pt; break-after: avoid; }
+main h3 { font-size: 11pt; margin: 14pt 0 4pt; break-after: avoid; }
+main h1 .num, main h2 .num, main h3 .num { color: var(--accent); margin-right: 0.35em; }
+main h1 .num { display: block; font-size: 10pt; letter-spacing: 1pt; text-transform: uppercase; }
+
+p, li { orphans: 2; widows: 2; }
+a { color: var(--accent); text-decoration: none; }
+main a[href^="#"]::after {
+  content: " (p. " target-counter(attr(href url), page) ")";
+  color: var(--muted);
+  font-size: 8.5pt;
+}
+
+code {
+  font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-size: 8.6pt;
+  background: var(--code-bg);
+  padding: 0 2pt;
+  border-radius: 2pt;
+}
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  padding: 7pt 9pt;
+  font-size: 8.2pt;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  break-inside: avoid;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8pt 0 12pt;
+  font-size: 8.8pt;
+}
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th, td { border: 1px solid var(--line); padding: 4pt 6pt; vertical-align: top; text-align: left; }
+th { background: var(--accent-soft); }
+
+blockquote {
+  margin: 10pt 0;
+  padding: 7pt 10pt;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+}
+blockquote p { margin: 0; }
+
+img {
+  max-width: 100%;
+  max-height: 4.2in;
+  display: block;
+  margin: 8pt auto 2pt;
+  border: 1px solid var(--line);
+}
+p:has(> img) { text-align: center; break-inside: avoid; }
+img + br { display: none; }
