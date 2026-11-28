@@ -21,6 +21,8 @@ architecture, the device driver interface and the delivery plan.
   ACME (Let's Encrypt or an enterprise ACME CA), or from files your enterprise
   CA issued
 
+![Audit log](docs/screenshots/step1/3-audit-log.png)
+
 ### Step 2: NetBox inventory, groups and credentials
 
 - Sites, racks and devices sync from NetBox on start, every 15 minutes, and
@@ -111,6 +113,11 @@ npm run dev    # http://localhost:5173, proxies /api to :8000
 
 After changing models, create a migration with
 `alembic revision --autogenerate -m "what changed"`.
+
+## Contributing
+
+Every pull request must include a screenshot of the functionality it adds
+or removes. The pull request template has a section for it.
 
 ## License
 

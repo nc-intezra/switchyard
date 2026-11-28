@@ -123,7 +123,13 @@ devices, platforms, roles and tags, and Switchyard keeps a read-only cache.
 Groups are saved filters over NetBox fields (site, location, role, tag,
 tenant), which covers grouping by location, use case and enclave without
 duplicating it. Devices not yet in NetBox can be added to a small local
-inventory. Device credentials are stored encrypted, never in NetBox.
+inventory.
+
+Device credentials are stored in Switchyard's database in an encrypted field,
+never in NetBox. Values are encrypted with authenticated encryption (Fernet from
+the `cryptography` library) using a key from `SWITCHYARD_CREDENTIAL_KEY`, kept
+outside the database. The API accepts credentials but never returns them, and
+the key can be rotated by re-encrypting stored values with a new one.
 
 ## 7. Change workflow
 
@@ -134,6 +140,11 @@ inventory. Device credentials are stored encrypted, never in NetBox.
 4. Operator applies. Switchyard applies with a concurrency limit and an
    optional stop-on-first-failure, using commit-confirm where available.
 5. Results, diffs and outcomes are stored on the change record and audit log.
+
+Applying a change does not need a second person's approval. Every apply is
+always written to the audit log: who applied it, when, from where, which
+devices, the diff applied to each, and each device's result. Dry-runs and
+rollbacks are logged too.
 
 ## 8. Datacenter map (TIA-606-C)
 
@@ -174,8 +185,5 @@ checks the served certificate.
 | 3 | Driver interface implementations, dry-run, apply, rollback, Ansible runner |
 | 4 | GUI for devices, groups, diff/apply workflow, TIA-606-C datacenter map |
 
-## 12. Open questions
-
-- Should a change require a second person's approval before apply?
-- Where should device credentials come from long term: Switchyard's own
-  encrypted store, or a vault such as HashiCorp Vault?
+Every pull request includes a screenshot of the functionality it adds or
+removes (see `.github/pull_request_template.md`).
