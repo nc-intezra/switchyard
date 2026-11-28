@@ -318,3 +318,29 @@ button.link.danger { background: none; color: var(--error); padding: 0; }
 :root[data-theme='dark'] { --selected: #1c2b45; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --selected: #1c2b45; } }
 tr.selected td { background: var(--selected); }
+
+/* Account panel (opened from the username in the top bar) */
+button.link.account-button { color: var(--muted); }
+button.link.account-button:hover { color: var(--accent); }
+.account-dialog {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  padding: 20px 24px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--panel); color: var(--text); box-shadow: 0 16px 48px rgb(0 0 0 / 0.2);
+}
+.account-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.account-dialog h2 { margin: 0; font-size: 20px; }
+.account-dialog > .facts { margin: 14px 0 4px; }
+.token-section { display: grid; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.token-section h3 { margin: 0; font-size: 16px; }
+.token-section .facts { margin: 0; }
+.new-token {
+  display: grid; gap: 8px; padding: 10px 12px; border-radius: 8px;
+  background: var(--good-bg); color: var(--text);
+}
+.token-row { display: flex; gap: 8px; }
+.token-row input { flex: 1; min-width: 0; }
+.scrape-help summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.scrape-help pre {
+  margin: 8px 0; padding: 10px 12px; overflow-x: auto; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--border);
+}

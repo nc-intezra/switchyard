@@ -12,6 +12,17 @@ export interface User {
   last_login_at: string | null
 }
 
+export interface ApiTokenInfo {
+  prefix: string
+  created_at: string
+  last_used_at: string | null
+}
+
+export interface ApiTokenCreated extends ApiTokenInfo {
+  /** Shown only once, when the token is generated. */
+  token: string
+}
+
 export interface AuditEvent {
   id: number
   at: string
@@ -327,6 +338,9 @@ export const api = {
     tokenStore.set(result.access_token)
   },
   me: () => request<User>('/api/auth/me'),
+  apiToken: () => request<ApiTokenInfo | null>('/api/auth/me/api-token'),
+  createApiToken: () => request<ApiTokenCreated>('/api/auth/me/api-token', { method: 'POST' }),
+  revokeApiToken: () => request<void>('/api/auth/me/api-token', { method: 'DELETE' }),
   audit: (limit = 100) => request<AuditEvent[]>(`/api/audit?limit=${limit}`),
 
   inventoryStatus: () => request<InventoryStatus>('/api/inventory/status'),

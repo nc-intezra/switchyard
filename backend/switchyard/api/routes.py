@@ -13,7 +13,16 @@ from switchyard.api.deps import (
     client_addr,
     require_role,
 )
-from switchyard.api.schemas import AuditEventOut, TokenResponse, UserCreate, UserOut, UserUpdate
+from switchyard.api.schemas import (
+    ApiTokenCreated,
+    ApiTokenInfo,
+    AuditEventOut,
+    TokenResponse,
+    UserCreate,
+    UserOut,
+    UserUpdate,
+)
+from switchyard.auth import api_tokens
 from switchyard.auth.passwords import hash_password
 from switchyard.auth.service import authenticate
 from switchyard.auth.tokens import issue_token
@@ -67,6 +76,63 @@ def login(
 @router.get("/auth/me", response_model=UserOut, tags=["auth"])
 def me(user: CurrentUser) -> User:
     return user
+
+
+# --- API token (for /metrics) -------------------------------------------------
+
+
+@router.get("/auth/me/api-token", response_model=ApiTokenInfo | None, tags=["auth"])
+def get_api_token(user: CurrentUser, db: DbSession) -> ApiTokenInfo | None:
+    """Your API token's prefix and dates, or null if you don't have one."""
+    row = api_tokens.get_for_user(db, user.id)
+    return ApiTokenInfo.model_validate(row) if row else None
+
+
+@router.post(
+    "/auth/me/api-token",
+    response_model=ApiTokenCreated,
+    status_code=status.HTTP_201_CREATED,
+    tags=["auth"],
+)
+def create_api_token(request: Request, user: CurrentUser, db: DbSession) -> ApiTokenCreated:
+    """Generate your API token, replacing any you had. The token is only shown in this response.
+
+    Send it as `Authorization: Bearer <token>` to scrape `/metrics`.
+    """
+    token, row, replaced = api_tokens.generate(db, user)
+    audit.record(
+        db,
+        action="api_token.regenerate" if replaced else "api_token.create",
+        outcome="success",
+        actor=user,
+        target=user.username,
+        client_addr=client_addr(request),
+        detail={"prefix": row.prefix},
+    )
+    return ApiTokenCreated(
+        token=token, prefix=row.prefix, created_at=row.created_at, last_used_at=None
+    )
+
+
+def _revoke(db, request: Request, actor: User, owner: User) -> None:
+    row = api_tokens.revoke(db, owner.id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No API token to revoke")
+    audit.record(
+        db,
+        action="api_token.revoke",
+        outcome="success",
+        actor=actor,
+        target=owner.username,
+        client_addr=client_addr(request),
+        detail={"prefix": row.prefix},
+    )
+
+
+@router.delete("/auth/me/api-token", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
+def revoke_api_token(request: Request, user: CurrentUser, db: DbSession) -> None:
+    """Revoke your API token. Anything scraping with it gets 401 from then on."""
+    _revoke(db, request, user, user)
 
 
 # --- Users (admin) ----------------------------------------------------------
@@ -157,6 +223,20 @@ def update_user(
         detail={k: (v.value if isinstance(v, Role) else v) for k, v in changes.items()},
     )
     return user
+
+
+@router.delete("/users/{user_id}/api-token", status_code=status.HTTP_204_NO_CONTENT, tags=["users"])
+def revoke_user_api_token(
+    user_id: int,
+    request: Request,
+    db: DbSession,
+    admin: Annotated[User, Depends(require_role(Role.admin))],
+) -> None:
+    """Revoke another user's API token."""
+    owner = db.get(User, user_id)
+    if owner is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    _revoke(db, request, admin, owner)
 
 
 # --- Audit log ----------------------------------------------------------------
