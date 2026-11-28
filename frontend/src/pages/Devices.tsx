@@ -1,62 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, ApiError, PLATFORM_LABELS } from '../api'
-import type { Credential, Device, InventoryStatus } from '../api'
+import type { Credential, Device } from '../api'
 import { useAuth } from '../auth'
-import { ago, Chip, ErrorText, hasRole, PlatformCell, RackCell } from '../ui'
+import { Chip, ErrorText, hasRole, PlatformCell, RackCell } from '../ui'
 
 function message(err: unknown): string {
   return err instanceof ApiError ? err.message : 'Something went wrong'
-}
-
-function SyncBar({ status, onSynced }: { status: InventoryStatus | null; onSynced: () => void }) {
-  const { user } = useAuth()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  if (!status) return null
-  const last = status.last_sync
-
-  async function syncNow() {
-    setBusy(true)
-    setError(null)
-    try {
-      const run = await api.sync()
-      if (run.outcome !== 'success') setError(run.error ?? 'Sync failed')
-      onSynced()
-    } catch (err) {
-      setError(message(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="bar">
-      {status.netbox_configured ? (
-        <span>
-          NetBox <span className="muted">{status.netbox_url}</span> · last sync{' '}
-          <strong>{ago(last?.finished_at ?? last?.started_at ?? null)}</strong>
-          {last && (
-            <>
-              {' '}
-              <Chip tone={last.outcome === 'success' ? undefined : 'warn'}>{last.outcome}</Chip>
-            </>
-          )}
-          {status.sync_interval_minutes > 0 && (
-            <span className="muted"> · every {status.sync_interval_minutes} min</span>
-          )}
-        </span>
-      ) : (
-        <span className="muted">NetBox is not configured. Only local devices are shown.</span>
-      )}
-      {status.netbox_configured && hasRole(user, 'operator') && (
-        <button onClick={syncNow} disabled={busy}>
-          {busy ? 'Syncing…' : 'Sync now'}
-        </button>
-      )}
-      <ErrorText error={error} />
-    </div>
-  )
 }
 
 function AddDevice({
@@ -176,7 +126,6 @@ export default function DevicesPage() {
   const { user } = useAuth()
   const isAdmin = hasRole(user, 'admin')
   const [devices, setDevices] = useState<Device[] | null>(null)
-  const [status, setStatus] = useState<InventoryStatus | null>(null)
   const [credentials, setCredentials] = useState<Credential[]>([])
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
@@ -184,7 +133,6 @@ export default function DevicesPage() {
 
   const load = useCallback(() => {
     api.devices(q).then(setDevices).catch((e) => setError(message(e)))
-    api.inventoryStatus().then(setStatus).catch(() => {})
   }, [q])
 
   useEffect(load, [load])
@@ -207,7 +155,6 @@ export default function DevicesPage() {
       {adding && (
         <AddDevice credentials={credentials} onAdded={load} onClose={() => setAdding(false)} />
       )}
-      <SyncBar status={status} onSynced={load} />
       <input
         className="search"
         type="search"

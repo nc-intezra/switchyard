@@ -120,3 +120,10 @@ label input, label select { width: 100%; min-width: 0; }
 .grid label, .inline-form label { min-width: 0; }
 .inline-form { margin: 0 0 12px; }
 .inline-form .actions, .inline-form .error { grid-column: 1 / -1; }
+.service h3 { display: flex; align-items: center; gap: 8px; }
+.service h4 { margin: 8px 0 0; }
+.service p { margin: 4px 0 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }

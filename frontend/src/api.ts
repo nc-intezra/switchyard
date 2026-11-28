@@ -181,6 +181,7 @@ export const api = {
 
   inventoryStatus: () => request<InventoryStatus>('/api/inventory/status'),
   sync: () => request<SyncRun>('/api/inventory/sync', { method: 'POST' }),
+  syncs: (limit = 20) => request<SyncRun[]>(`/api/inventory/syncs?limit=${limit}`),
   sites: () => request<Site[]>('/api/sites'),
   devices: (q = '') => request<Device[]>(`/api/devices?q=${encodeURIComponent(q)}`),
   createDevice: (body: Record<string, unknown>) =>

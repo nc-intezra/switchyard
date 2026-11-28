@@ -26,7 +26,8 @@ architecture, the device driver interface and the delivery plan.
 ### Step 2: NetBox inventory, groups and credentials
 
 - Sites, racks and devices sync from NetBox on start, every 15 minutes, and
-  on demand. Devices removed from NetBox are hidden but kept for history.
+  on demand from the External services tab, which also shows sync history.
+  Devices removed from NetBox are hidden but kept for history.
 - NetBox platforms map to Switchyard platforms; unmapped ones are flagged.
 - Local devices for anything not in NetBox yet.
 - Device groups are saved filters (site, location, rack, role, tag, tenant,
