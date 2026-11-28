@@ -9,3 +9,4 @@ dist/
 *.db
 certs/*
 !certs/README.md
+packaging/.build/

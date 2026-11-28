@@ -1,0 +1,33 @@
+#!/bin/sh
+# Switchyard admin command for the packaged install.
+#   switchyard migrate               apply database migrations
+#   switchyard generate-key          print a new credential encryption key
+#   switchyard rotate-credentials    re-encrypt credentials with the newest key
+#   switchyard version
+set -eu
+PY=/opt/switchyard/python/bin/python3
+ENV_FILE=/etc/switchyard/switchyard.env
+
+load_env() {
+  [ -r "$ENV_FILE" ] || { echo "switchyard: can't read $ENV_FILE (try sudo)" >&2; exit 1; }
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+}
+
+case "${1:-}" in
+  version|--version)
+    exec "$PY" -c 'import switchyard; print(switchyard.__version__)' ;;
+  migrate)
+    load_env
+    exec "$PY" -m alembic -c /opt/switchyard/app/alembic.ini upgrade head ;;
+  generate-key)
+    exec "$PY" -m switchyard.cli generate-key ;;
+  rotate-credentials)
+    load_env
+    exec "$PY" -m switchyard.cli rotate-credentials ;;
+  *)
+    sed -n '2,7s/^# \{0,1\}//p' "$0" >&2
+    exit 2 ;;
+esac

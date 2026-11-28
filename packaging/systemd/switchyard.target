@@ -1,0 +1,6 @@
+[Unit]
+Description=Switchyard network configurator
+Wants=switchyard-api.service switchyard-web.service
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from switchyard import __version__
 from switchyard.api.deps import (
     AppSettings,
     CurrentUser,
@@ -24,7 +25,7 @@ router = APIRouter(prefix="/api")
 
 @router.get("/health", tags=["system"])
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "version": __version__}
 
 
 # --- Auth -------------------------------------------------------------------
