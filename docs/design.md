@@ -174,6 +174,9 @@ checks the served certificate.
 | 3 | Driver interface implementations, dry-run, apply, rollback, Ansible runner |
 | 4 | GUI for devices, groups, diff/apply workflow, TIA-606-C datacenter map |
 
+Every pull request includes a screenshot of the functionality it adds or
+removes (see `.github/pull_request_template.md`).
+
 ## 12. Open questions
 
 - Should a change require a second person's approval before apply?

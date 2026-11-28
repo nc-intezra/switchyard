@@ -86,6 +86,13 @@ npm run dev    # http://localhost:5173, proxies /api to :8000
 After changing models, create a migration with
 `alembic revision --autogenerate -m "what changed"`.
 
+## Contributing
+
+Every pull request must include a screenshot of the functionality it adds
+or removes. The pull request template has a section for it.
+
+![Audit log](docs/screenshots/step1/3-audit-log.png)
+
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
