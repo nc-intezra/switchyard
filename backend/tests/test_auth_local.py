@@ -1,8 +1,9 @@
+from switchyard import __version__
 from tests.conftest import ADMIN_PASSWORD, VIEWER_PASSWORD, login
 
 
 def test_health_and_openapi(client):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": __version__}
     spec = client.get("/api/openapi.json").json()
     assert spec["info"]["title"] == "Switchyard"
     assert "/api/auth/login" in spec["paths"]

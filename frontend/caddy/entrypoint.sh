@@ -16,6 +16,8 @@ CERT="${SWITCHYARD_TLS_CERT_FILE:-/certs/tls.crt}"
 KEY="${SWITCHYARD_TLS_KEY_FILE:-/certs/tls.key}"
 API="${SWITCHYARD_API_UPSTREAM:-api:8000}"
 OUT="${CADDYFILE:-/etc/caddy/Caddyfile}"
+ROOT="${SWITCHYARD_WEB_ROOT:-/srv}"
+CADDY_BIN="${CADDY_BIN:-caddy}"
 
 fail() {
   echo "switchyard-web: $*" >&2
@@ -63,7 +65,8 @@ esac
 
 cat > "$OUT" <<EOF
 {
-	# The local CA's root lives in the data volume; it isn't installed in the container.
+	# The local CA's root lives in Caddy's data directory; it isn't installed
+	# in the system trust store.
 	skip_install_trust
 	servers {
 		trusted_proxies static private_ranges
@@ -91,7 +94,7 @@ $SITE {
 	}
 
 	handle {
-		root * /srv
+		root * $ROOT
 		try_files {path} /index.html
 		file_server
 	}
@@ -100,4 +103,4 @@ EOF
 
 echo "switchyard-web: TLS mode '$MODE' for $HOST"
 [ "${SWITCHYARD_WEB_DRY_RUN:-}" = "1" ] && { cat "$OUT"; exit 0; }
-exec caddy run --config "$OUT" --adapter caddyfile
+exec "$CADDY_BIN" run --config "$OUT" --adapter caddyfile

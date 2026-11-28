@@ -1,0 +1,24 @@
+[Unit]
+Description=Switchyard API
+After=network-online.target postgresql.service
+Wants=network-online.target
+PartOf=switchyard.target
+
+[Service]
+Type=exec
+User=switchyard
+Group=switchyard
+EnvironmentFile=/etc/switchyard/switchyard.env
+WorkingDirectory=/var/lib/switchyard
+ExecStartPre=/opt/switchyard/python/bin/python3 -m alembic -c /opt/switchyard/app/alembic.ini upgrade head
+ExecStart=/opt/switchyard/python/bin/python3 -m uvicorn --factory switchyard.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/switchyard
+
+[Install]
+WantedBy=switchyard.target

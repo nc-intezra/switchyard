@@ -4,8 +4,10 @@ Switchyard is a web GUI for configuring enterprise switches and routers, one
 device or a whole group at a time, with a dry-run of every change before it is
 applied.
 
-Planned v1.0.0 platforms: Cisco IOS / IOS-XE, Cisco NX-OS, Juniper Junos,
-Extreme EXOS and Netgate TNSR. See [docs/design.md](docs/design.md) for the
+Platforms: Cisco IOS / IOS-XE, Cisco NX-OS, Juniper Junos, Extreme EXOS and
+Netgate TNSR. The current release is 1.0.0; see
+[Releases](https://github.com/nc-intezra/switchyard/releases) for the .deb and
+.rpm packages and the release notes. See [docs/design.md](docs/design.md) for the
 architecture, the device driver interface and the delivery plan.
 
 ## What works today (step 1)
@@ -73,6 +75,19 @@ against real hardware yet.
 ![Datacenter map](docs/screenshots/step4/3-map.png)
 
 ## Run it
+
+### From a .deb or .rpm
+
+```sh
+sudo apt install ./switchyard_1.0.0-1_amd64.deb      # or: sudo dnf install ./switchyard-1.0.0-1.x86_64.rpm
+sudoedit /etc/switchyard/switchyard.env            # database, hostname, TLS, first admin
+sudo systemctl enable --now switchyard.target
+```
+
+The packages bundle Python, the GUI and Caddy and need PostgreSQL. Full steps:
+[packaging/README.md](packaging/README.md).
+
+### With Docker Compose
 
 ```sh
 cp .env.example .env    # set the DB password, secret key and bootstrap admin

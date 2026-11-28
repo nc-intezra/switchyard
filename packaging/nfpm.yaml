@@ -1,0 +1,64 @@
+# nfpm config for the .deb and .rpm packages. Run through packaging/build.sh.
+name: switchyard
+arch: amd64
+platform: linux
+version: ${SWITCHYARD_VERSION}
+release: 1
+section: net
+priority: optional
+maintainer: Switchyard maintainers
+description: |
+  Web GUI for configuring enterprise switches and routers.
+  Configure Cisco IOS / NX-OS, Juniper Junos, Extreme EXOS and Netgate TNSR
+  devices one at a time or as groups, with a dry-run diff before every change.
+  NetBox is the source of truth for inventory. Needs PostgreSQL.
+vendor: Switchyard
+homepage: https://github.com/nc-intezra/switchyard
+license: GPL-3.0-or-later
+
+# The bundled Python and Caddy need nothing beyond glibc.
+recommends:
+  - postgresql
+overrides:
+  rpm:
+    recommends:
+      - postgresql-server
+
+contents:
+  - src: ./.build/root/opt/switchyard
+    dst: /opt/switchyard
+    type: tree
+  - src: ./switchyard.env
+    dst: /etc/switchyard/switchyard.env
+    type: config|noreplace
+    file_info:
+      mode: 0640
+  - dst: /etc/switchyard/certs
+    type: dir
+    file_info:
+      mode: 0750
+  - src: ./switchyard
+    dst: /usr/bin/switchyard
+    file_info:
+      mode: 0755
+  - src: ./systemd/switchyard-api.service
+    dst: /usr/lib/systemd/system/switchyard-api.service
+  - src: ./systemd/switchyard-web.service
+    dst: /usr/lib/systemd/system/switchyard-web.service
+  - src: ./systemd/switchyard.target
+    dst: /usr/lib/systemd/system/switchyard.target
+  - src: ../LICENSE
+    dst: /usr/share/doc/switchyard/LICENSE
+  - src: ./README.md
+    dst: /usr/share/doc/switchyard/README.md
+
+scripts:
+  postinstall: ./scripts/postinstall.sh
+  preremove: ./scripts/preremove.sh
+  postremove: ./scripts/postremove.sh
+
+rpm:
+  group: Applications/System
+  compression: zstd
+deb:
+  compression: xz
