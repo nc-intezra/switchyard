@@ -5,8 +5,10 @@ from pydantic import SecretStr
 from switchyard.auth.passwords import hash_password
 from switchyard.core.config import Settings
 from switchyard.core.db import Base
+from switchyard.core.secrets import generate_key
 from switchyard.main import create_app
 from switchyard.models import AuthSource, Role, User
+from tests.fake_netbox import TOKEN, FakeNetBox
 
 ADMIN_PASSWORD = "admin-password-123"
 VIEWER_PASSWORD = "viewer-password-123"
@@ -59,3 +61,28 @@ def admin_headers(client):
 @pytest.fixture
 def viewer_headers(client):
     return login(client, "viewer", VIEWER_PASSWORD)
+
+
+# --- Inventory: a client wired to a fake NetBox ------------------------------
+
+KEY = generate_key()
+
+
+@pytest.fixture
+def netbox():
+    return FakeNetBox()
+
+
+@pytest.fixture
+def inv(netbox):
+    settings = make_settings(
+        credential_key=SecretStr(KEY),
+        netbox_url="https://netbox.test",
+        netbox_token=SecretStr(TOKEN),
+        netbox_sync_interval_minutes=0,
+    )
+    with build_client(settings) as c:
+        c.app.state.netbox_transport = netbox.transport()
+        c.admin = login(c, "admin", ADMIN_PASSWORD)
+        c.viewer = login(c, "viewer", VIEWER_PASSWORD)
+        yield c

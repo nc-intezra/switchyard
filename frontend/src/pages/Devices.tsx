@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, ApiError, PLATFORM_LABELS } from '../api'
 import type { Credential, Device } from '../api'
 import { useAuth } from '../auth'
@@ -18,7 +19,13 @@ function AddDevice({
   onAdded: () => void
   onClose: () => void
 }) {
-  const [form, setForm] = useState({ name: '', host: '', port: '', platform: 'cisco_ios', credential_id: '' })
+  const [form, setForm] = useState({
+    name: '',
+    host: '',
+    port: '',
+    platform: 'cisco_ios',
+    credential_id: '',
+  })
   const [error, setError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
@@ -44,11 +51,19 @@ function AddDevice({
     <form className="panel inline-form" onSubmit={submit}>
       <label>
         Name
-        <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+        <input
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          required
+        />
       </label>
       <label>
         Host or IP
-        <input value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} required />
+        <input
+          value={form.host}
+          onChange={(e) => setForm({ ...form, host: e.target.value })}
+          required
+        />
       </label>
       <label>
         Port
@@ -61,7 +76,10 @@ function AddDevice({
       </label>
       <label>
         Platform
-        <select value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}>
+        <select
+          value={form.platform}
+          onChange={(e) => setForm({ ...form, platform: e.target.value })}
+        >
           {Object.entries(PLATFORM_LABELS).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
@@ -125,6 +143,9 @@ function CredentialSelect({
 export default function DevicesPage() {
   const { user } = useAuth()
   const isAdmin = hasRole(user, 'admin')
+  const isOperator = hasRole(user, 'operator')
+  const navigate = useNavigate()
+  const [picked, setPicked] = useState<Set<number>>(new Set())
   const [devices, setDevices] = useState<Device[] | null>(null)
   const [credentials, setCredentials] = useState<Credential[]>([])
   const [q, setQ] = useState('')
@@ -132,15 +153,23 @@ export default function DevicesPage() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    api.devices(q).then(setDevices).catch((e) => setError(message(e)))
+    api
+      .devices(q)
+      .then(setDevices)
+      .catch((e) => setError(message(e)))
   }, [q])
 
   useEffect(load, [load])
   useEffect(() => {
-    if (hasRole(user, 'operator')) api.credentials().then(setCredentials).catch(() => {})
+    if (hasRole(user, 'operator'))
+      api
+        .credentials()
+        .then(setCredentials)
+        .catch(() => {})
   }, [user])
 
-  const replace = (d: Device) => setDevices((list) => list?.map((x) => (x.id === d.id ? d : x)) ?? null)
+  const replace = (d: Device) =>
+    setDevices((list) => list?.map((x) => (x.id === d.id ? d : x)) ?? null)
 
   return (
     <section>
@@ -162,11 +191,27 @@ export default function DevicesPage() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      {isOperator && picked.size > 0 && (
+        <div className="bar">
+          <span>
+            {picked.size} device{picked.size === 1 ? '' : 's'} selected
+          </span>
+          <span className="actions">
+            <button className="secondary" onClick={() => setPicked(new Set())}>
+              Clear
+            </button>
+            <button onClick={() => navigate('/changes', { state: { deviceIds: [...picked] } })}>
+              New change for {picked.size === 1 ? 'this device' : 'these devices'}
+            </button>
+          </span>
+        </div>
+      )}
       <ErrorText error={error} />
       {devices && (
         <table>
           <thead>
             <tr>
+              {isOperator && <th aria-label="Select" />}
               <th>Name</th>
               <th>Host</th>
               <th>Platform</th>
@@ -179,7 +224,23 @@ export default function DevicesPage() {
           </thead>
           <tbody>
             {devices.map((d) => (
-              <tr key={d.id}>
+              <tr key={d.id} className={picked.has(d.id) ? 'selected' : ''}>
+                {isOperator && (
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${d.name}`}
+                      checked={picked.has(d.id)}
+                      disabled={!d.platform}
+                      onChange={() => {
+                        const next = new Set(picked)
+                        if (next.has(d.id)) next.delete(d.id)
+                        else next.add(d.id)
+                        setPicked(next)
+                      }}
+                    />
+                  </td>
+                )}
                 <td>
                   <strong>{d.name}</strong>
                   {d.source === 'local' && (
@@ -222,4 +283,3 @@ export default function DevicesPage() {
     </section>
   )
 }
-

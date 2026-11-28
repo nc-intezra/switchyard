@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, PLATFORM_LABELS } from '../api'
 import type {
   Change,
@@ -99,7 +99,8 @@ export function ChangesPage() {
   const { user } = useAuth()
   const [changes, setChanges] = useState<ChangeSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const preset = (useLocation().state ?? null) as Preset | null
+  const [creating, setCreating] = useState(!!preset && hasRole(user, 'operator'))
 
   useEffect(() => {
     api
@@ -116,7 +117,7 @@ export function ChangesPage() {
           <button onClick={() => setCreating(true)}>New change</button>
         )}
       </div>
-      {creating && <NewChange onCancel={() => setCreating(false)} />}
+      {creating && <NewChange preset={preset} onCancel={() => setCreating(false)} />}
       <ErrorText error={error} />
       {changes && changes.length === 0 && !creating && (
         <p className="muted">
@@ -175,16 +176,24 @@ export function ChangesPage() {
   )
 }
 
-function NewChange({ onCancel }: { onCancel: () => void }) {
+interface Preset {
+  deviceIds?: number[]
+  groupId?: number
+  title?: string
+}
+
+function NewChange({ preset, onCancel }: { preset: Preset | null; onCancel: () => void }) {
   const navigate = useNavigate()
   const [devices, setDevices] = useState<Device[]>([])
   const [groups, setGroups] = useState<Group[]>([])
   const [platforms, setPlatforms] = useState<PlatformInfo[]>([])
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(preset?.title ?? '')
   const [description, setDescription] = useState('')
-  const [targetKind, setTargetKind] = useState<'group' | 'devices'>('devices')
-  const [groupId, setGroupId] = useState<number | null>(null)
-  const [picked, setPicked] = useState<Set<number>>(new Set())
+  const [targetKind, setTargetKind] = useState<'group' | 'devices'>(
+    preset?.groupId ? 'group' : 'devices',
+  )
+  const [groupId, setGroupId] = useState<number | null>(preset?.groupId ?? null)
+  const [picked, setPicked] = useState<Set<number>>(new Set(preset?.deviceIds ?? []))
   const [filter, setFilter] = useState('')
   const [mode, setMode] = useState<'merge' | 'replace'>('merge')
   const [candidate, setCandidate] = useState('')
@@ -199,21 +208,24 @@ function NewChange({ onCancel }: { onCancel: () => void }) {
         setDevices(d)
         setGroups(g)
         setPlatforms(p)
-        if (g.length) setGroupId(g[0].id)
+        if (g.length) setGroupId((current) => current ?? g[0].id)
       })
       .catch((e: Error) => setError(e.message))
   }, [])
 
   const shown = useMemo(() => {
     const q = filter.toLowerCase()
-    return devices.filter(
+    const first = new Set(preset?.deviceIds ?? [])
+    // Devices passed in (from the map, a group or the device list) come first.
+    const sorted = [...devices].sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)))
+    return sorted.filter(
       (d) =>
         !q ||
         d.name.toLowerCase().includes(q) ||
         (d.role ?? '').toLowerCase().includes(q) ||
         (d.site?.name ?? '').toLowerCase().includes(q),
     )
-  }, [devices, filter])
+  }, [devices, filter, preset])
 
   const pickedPlatforms = new Set(
     devices.filter((d) => picked.has(d.id) && d.platform).map((d) => d.platform!),

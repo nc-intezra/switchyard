@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from switchyard import __version__
 from switchyard.api.change_routes import router as change_router
+from switchyard.api.datacenter_routes import router as datacenter_router
 from switchyard.api.inventory_routes import router as inventory_router
 from switchyard.api.routes import router
 from switchyard.auth.ldap import LdapAuthenticator
@@ -105,6 +106,7 @@ def create_app(
     app.include_router(router)
     app.include_router(inventory_router)
     app.include_router(change_router)
+    app.include_router(datacenter_router)
     app.add_api_route("/metrics", lambda: app.state.metrics.render(), include_in_schema=False)
     return app
 

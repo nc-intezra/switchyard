@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import type { Device, FilterField, Filters, Group } from '../api'
@@ -112,8 +113,8 @@ function NewGroup({ onCreated }: { onCreated: () => void }) {
     <form className="panel" onSubmit={submit}>
       <h3>New group</h3>
       <p className="muted">
-        Groups are saved filters over NetBox data, so they update on every sync. A device must
-        match every field you fill in. Separate several values with commas.
+        Groups are saved filters over NetBox data, so they update on every sync. A device must match
+        every field you fill in. Separate several values with commas.
       </p>
       <div className="grid">
         <label>
@@ -190,9 +191,16 @@ export default function GroupsPage() {
                 </td>
                 <td>{g.device_count}</td>
                 <td>
-                  <button className="link" onClick={() => setOpen(open === g.id ? null : g.id)}>
-                    {open === g.id ? 'Hide' : 'Show devices'}
-                  </button>
+                  <span className="actions">
+                    <button className="link" onClick={() => setOpen(open === g.id ? null : g.id)}>
+                      {open === g.id ? 'Hide' : 'Show devices'}
+                    </button>
+                    {hasRole(user, 'operator') && g.device_count > 0 && (
+                      <Link to="/changes" state={{ groupId: g.id }}>
+                        New change
+                      </Link>
+                    )}
+                  </span>
                 </td>
               </tr>
             ))}

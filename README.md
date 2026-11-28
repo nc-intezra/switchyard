@@ -58,6 +58,20 @@ against real hardware yet.
 
 ![Dry-run before apply](docs/screenshots/step3/3-dry-run-and-apply.png)
 
+### Step 4: datacenter map and GUI polish
+
+- A **Map** tab draws each room as a TIA-606-C grid. Racks are placed from their
+  NetBox facility ID (`1A.AJ05`), or from a position set in Switchyard. Admins
+  lay out rooms and mark aisles, cooling, power, walls and doors.
+- Click a rack to see its devices and start a change for them. Racks that
+  can't be placed are listed with the reason.
+- Start a change from selected devices, a group or a rack.
+- An Overview page with device, change and NetBox status, and a warning when a
+  change is waiting for its commit-confirm.
+- Light, dark or follow-system theme from the sun/moon icon in the top bar.
+
+![Datacenter map](docs/screenshots/step4/3-map.png)
+
 ## Run it
 
 ```sh
