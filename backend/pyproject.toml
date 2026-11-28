@@ -16,10 +16,12 @@ dependencies = [
     "ldap3>=2.9",
     "prometheus-client>=0.20",
     "python-multipart>=0.0.9",
+    "cryptography>=43",
+    "httpx>=0.27",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [build-system]
 requires = ["setuptools>=69"]

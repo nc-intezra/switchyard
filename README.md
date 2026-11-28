@@ -21,6 +21,19 @@ architecture, the device driver interface and the delivery plan.
   ACME (Let's Encrypt or an enterprise ACME CA), or from files your enterprise
   CA issued
 
+### Step 2: NetBox inventory, groups and credentials
+
+- Sites, racks and devices sync from NetBox on start, every 15 minutes, and
+  on demand. Devices removed from NetBox are hidden but kept for history.
+- NetBox platforms map to Switchyard platforms; unmapped ones are flagged.
+- Local devices for anything not in NetBox yet.
+- Device groups are saved filters (site, location, rack, role, tag, tenant,
+  platform, status) with a live preview, so they follow NetBox changes.
+- Device credentials are encrypted in the database and never returned by
+  the API. Every change is in the audit log.
+
+![Devices](docs/screenshots/step2/1-devices.png)
+
 ## Run it
 
 ```sh
@@ -29,6 +42,10 @@ docker compose up --build
 ```
 
 Open `https://<SWITCHYARD_HOSTNAME>` and sign in with the bootstrap admin.
+
+Set `SWITCHYARD_CREDENTIAL_KEY` before storing device credentials, and back
+it up. `SWITCHYARD_NETBOX_URL` and `SWITCHYARD_NETBOX_TOKEN` turn on the NetBox
+sync. See `.env.example` for the other options.
 
 ## TLS for the GUI
 
@@ -73,6 +90,15 @@ export SWITCHYARD_DATABASE_URL=sqlite:///./dev.db
 export SWITCHYARD_BOOTSTRAP_ADMIN_USERNAME=admin SWITCHYARD_BOOTSTRAP_ADMIN_PASSWORD=dev-password-123
 alembic upgrade head
 uvicorn --factory switchyard.main:app --reload
+```
+
+To try the NetBox sync without a NetBox, run the fake one the tests use and
+point Switchyard at it:
+
+```sh
+uvicorn tests.fake_netbox:app --port 8001 &
+export SWITCHYARD_NETBOX_URL=http://localhost:8001 SWITCHYARD_NETBOX_TOKEN=fake-netbox-token
+export SWITCHYARD_CREDENTIAL_KEY=$(python -m switchyard.cli generate-key)
 ```
 
 Frontend (Node 22):
