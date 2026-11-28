@@ -5,7 +5,8 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /src/dist /usr/share/nginx/html
-EXPOSE 8080
+FROM caddy:2.10-alpine
+COPY --from=build /src/dist /srv
+COPY caddy/entrypoint.sh /usr/local/bin/switchyard-web
+EXPOSE 80 443
+ENTRYPOINT ["/usr/local/bin/switchyard-web"]

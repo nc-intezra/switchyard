@@ -17,6 +17,9 @@ architecture, the device driver interface and the delivery plan.
 - OpenAPI spec at `/api/openapi.json`, interactive docs at `/api/docs`
 - Prometheus metrics at `/metrics`
 - React GUI with sign-in and the audit log
+- HTTPS for the GUI through Caddy, with a cert from Caddy's local CA, over
+  ACME (Let's Encrypt or an enterprise ACME CA), or from files your enterprise
+  CA issued
 
 ## Run it
 
@@ -25,11 +28,36 @@ cp .env.example .env    # set the DB password, secret key and bootstrap admin
 docker compose up --build
 ```
 
-Open http://localhost:8080 and sign in with the bootstrap admin.
+Open `https://<SWITCHYARD_HOSTNAME>` and sign in with the bootstrap admin.
+
+## TLS for the GUI
+
+The `web` container runs Caddy, which serves the GUI, proxies the API and
+terminates TLS. Pick a mode with `SWITCHYARD_TLS_MODE` in `.env`:
+
+| Mode | Certificate comes from | You provide |
+| --- | --- | --- |
+| `internal` (default) | Caddy's own local CA | Nothing. Distribute the CA root (below) so browsers trust it |
+| `acme` | An ACME CA: Let's Encrypt, or an enterprise one such as step-ca, AD CS with an ACME gateway, or Vault PKI | `SWITCHYARD_ACME_CA` (directory URL, empty for Let's Encrypt), optional `SWITCHYARD_ACME_EMAIL`, and `SWITCHYARD_ACME_CA_ROOT` if the CA's root isn't publicly trusted |
+| `files` | Your enterprise CA, issued out of band | `certs/tls.crt` (cert plus intermediates) and `certs/tls.key`. See [certs/README.md](certs/README.md) |
+| `off` | Nobody: plain HTTP on port 80 | TLS at another proxy in front of Switchyard |
+
+In every TLS mode, HTTP on port 80 redirects to HTTPS, and Caddy renews
+`internal` and `acme` certificates on its own.
+
+To get the `internal` CA root for your browsers or a GPO:
+
+```sh
+docker compose cp web:/data/caddy/pki/authorities/local/root.crt switchyard-root.crt
+```
+
+The `caddy_data` volume holds that CA and any issued certificates. Back it up
+and don't delete it, or every client will need the new root.
 
 `/metrics` is served without authentication so Prometheus can scrape it.
-If the web port is reachable by untrusted clients, restrict `/metrics` at
-your reverse proxy.
+If the GUI is reachable by untrusted clients, limit who can reach `/metrics`,
+for example with a firewall rule or a `remote_ip` matcher in
+`frontend/caddy/entrypoint.sh`.
 
 ## Develop
 

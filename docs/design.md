@@ -29,6 +29,9 @@ Extreme EXOS, Netgate TNSR. UniFi OS is a stretch goal for v1.1.
  Browser (React SPA)
         │  HTTPS, JSON, bearer token
         ▼
+ Caddy (TLS, static GUI, reverse proxy)
+        │
+        ▼
  FastAPI app ─────────── OpenAPI spec at /api/openapi.json
    │   │   │
    │   │   └── /metrics (Prometheus)
@@ -47,6 +50,7 @@ Extreme EXOS, Netgate TNSR. UniFi OS is a stretch goal for v1.1.
 | Device access | NAPALM, Netmiko, httpx (RESTCONF), ansible-runner | Best-supported network automation libraries |
 | Jobs | Worker pool in the API process for v1; a queue (e.g. Redis + arq) if group pushes outgrow it | Keep v1 deployable as two containers |
 | Frontend | React + TypeScript, Vite | Agreed stack |
+| Web / TLS | Caddy | Serves the GUI and terminates TLS with local-CA, ACME or enterprise-CA certificates |
 | Packaging | Docker images, Docker Compose | One-command deploy |
 
 ## 3. Authentication and authorization
@@ -146,18 +150,32 @@ clicking a rack shows its devices and lets you target them.
   outcomes, and (later) change and job counts per platform and outcome.
 - Health check at `/api/health`.
 
-## 10. Delivery plan
+## 10. TLS
+
+The `web` container runs Caddy and terminates TLS for the GUI and API. The
+certificate source is chosen with `SWITCHYARD_TLS_MODE`:
+
+- `internal`: Caddy's local CA. Works out of the box; clients must trust its root.
+- `acme`: any ACME CA, public or enterprise (step-ca, AD CS behind an ACME
+  gateway, Vault PKI), with an optional private root for the ACME endpoint.
+- `files`: a certificate and key issued by the enterprise CA, mounted read-only.
+- `off`: plain HTTP when an existing proxy terminates TLS.
+
+The mode is validated at container start, so a missing certificate fails
+loudly instead of serving the wrong one. CI starts the image in each mode and
+checks the served certificate.
+
+## 11. Delivery plan
 
 | Step | Scope |
 | --- | --- |
-| 1 | This document, repo scaffold, auth (local + LDAP, roles), audit log, metrics, frontend login, Docker Compose, CI |
+| 1 | This document, repo scaffold, auth (local + LDAP, roles), audit log, metrics, frontend login, GUI TLS, Docker Compose, CI |
 | 2 | NetBox sync, groups, local inventory, encrypted device credentials |
 | 3 | Driver interface implementations, dry-run, apply, rollback, Ansible runner |
 | 4 | GUI for devices, groups, diff/apply workflow, TIA-606-C datacenter map |
 
-## 11. Open questions
+## 12. Open questions
 
 - Should a change require a second person's approval before apply?
 - Where should device credentials come from long term: Switchyard's own
   encrypted store, or a vault such as HashiCorp Vault?
-- Is HTTPS terminated by Switchyard, or by an existing reverse proxy?

@@ -17,16 +17,34 @@ services:
     env_file: .env
     environment:
       SWITCHYARD_DATABASE_URL: postgresql+psycopg://switchyard:${SWITCHYARD_DB_PASSWORD}@db:5432/switchyard
+      # The API is only reachable from the web container, so trust its
+      # X-Forwarded-For and record real client addresses in the audit log.
+      FORWARDED_ALLOW_IPS: "*"
     depends_on:
       db:
         condition: service_healthy
 
   web:
     build: ./frontend
+    environment:
+      SWITCHYARD_HOSTNAME: ${SWITCHYARD_HOSTNAME:-localhost}
+      SWITCHYARD_TLS_MODE: ${SWITCHYARD_TLS_MODE:-internal}
+      SWITCHYARD_ACME_EMAIL: ${SWITCHYARD_ACME_EMAIL:-}
+      SWITCHYARD_ACME_CA: ${SWITCHYARD_ACME_CA:-}
+      SWITCHYARD_ACME_CA_ROOT: ${SWITCHYARD_ACME_CA_ROOT:-}
     ports:
-      - "8080:8080"
+      - "${SWITCHYARD_HTTP_PORT:-80}:80"
+      - "${SWITCHYARD_HTTPS_PORT:-443}:443"
+    volumes:
+      # Enterprise CA cert and key for TLS mode "files": tls.crt (full chain) and tls.key
+      - ./certs:/certs:ro
+      # Caddy's certificates, ACME account and local CA. Keep this volume.
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
       - api
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
