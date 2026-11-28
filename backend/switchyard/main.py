@@ -3,16 +3,19 @@
 import asyncio
 import contextlib
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from switchyard import __version__
+from switchyard.api.change_routes import router as change_router
 from switchyard.api.inventory_routes import router as inventory_router
 from switchyard.api.routes import router
 from switchyard.auth.ldap import LdapAuthenticator
 from switchyard.auth.service import ensure_bootstrap_admin
+from switchyard.changes.service import recover_interrupted
 from switchyard.core.config import Settings, get_settings
 from switchyard.core.db import Database
 from switchyard.core.metrics import Metrics, MetricsMiddleware
@@ -56,6 +59,8 @@ def create_app(
     async def lifespan(app: FastAPI):
         with app.state.db.sessionmaker() as db:
             ensure_bootstrap_admin(db, settings)
+            if recover_interrupted(db):
+                log.warning("Marked changes interrupted by the last shutdown as failed")
         task = None
         if (
             settings.netbox_url
@@ -64,6 +69,7 @@ def create_app(
         ):
             task = asyncio.create_task(_sync_loop(app, settings))
         yield
+        app.state.jobs.shutdown(wait=False, cancel_futures=True)
         if task:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -85,6 +91,8 @@ def create_app(
     app.state.secrets = SecretBox(key)
     if not app.state.secrets.available:
         log.warning("SWITCHYARD_CREDENTIAL_KEY is not set; device credentials can't be stored")
+    # Background change jobs (dry-run, apply, rollback). Each job fans out to devices itself.
+    app.state.jobs = ThreadPoolExecutor(max_workers=4, thread_name_prefix="change")
     app.state.ldap = ldap or (LdapAuthenticator(settings) if settings.ldap_enabled else None)
 
     app.add_middleware(MetricsMiddleware, metrics=app.state.metrics)
@@ -96,6 +104,7 @@ def create_app(
     )
     app.include_router(router)
     app.include_router(inventory_router)
+    app.include_router(change_router)
     app.add_api_route("/metrics", lambda: app.state.metrics.render(), include_in_schema=False)
     return app
 

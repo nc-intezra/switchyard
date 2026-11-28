@@ -127,3 +127,50 @@ label input, label select { width: 100%; min-width: 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
+:root { --add: #1a7f37; --add-bg: #e6f6ea; --del: #b42318; --del-bg: #fdecea; --good-bg: #e6f6ea; }
+@media (prefers-color-scheme: dark) {
+  :root { --add: #6fdd8b; --add-bg: #12301b; --del: #ff8b7e; --del-bg: #3a1714; --good-bg: #12301b; }
+}
+textarea {
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); width: 100%; resize: vertical;
+}
+label.radio { display: inline-flex; align-items: center; gap: 6px; grid-template-columns: none; }
+label.radio input { width: auto; }
+label.check { align-self: end; padding-bottom: 8px; }
+.picker { display: grid; gap: 8px; }
+.picker > input { max-width: 420px; }
+.picker-list {
+  display: grid; gap: 4px; max-height: 220px; overflow: auto; padding: 8px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+}
+.hint { font-size: 13px; margin: 0; }
+.warn-text { color: var(--warn); }
+.chip.good { background: var(--good-bg); color: var(--add); }
+.chip.bad { background: var(--del-bg); color: var(--del); }
+pre.diff {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 10px 12px; margin: 4px 0 8px; overflow: auto; max-height: 420px; white-space: pre;
+}
+pre.diff .add { color: var(--add); background: var(--add-bg); display: inline-block; min-width: 100%; }
+pre.diff .del { color: var(--del); background: var(--del-bg); display: inline-block; min-width: 100%; }
+pre.diff .meta { color: var(--muted); }
+tr.detail td { background: var(--panel); padding-top: 0; }
+tr.detail h4 { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
+.crumbs { margin: 0 0 4px; font-size: 14px; }
+.crumbs a { color: var(--accent); }
+.facts.row { grid-template-columns: repeat(auto-fill, minmax(90px, max-content) minmax(140px, 1fr)); }
+.action-bar { margin: 0 0 12px; flex-wrap: wrap; }
+.confirm-box {
+  display: inline-flex; align-items: center; gap: 10px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+}
+.confirm-box.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+button.danger { background: var(--error); color: #fff; }
+button.secondary.danger { background: var(--chip); color: var(--error); }
+td a { color: var(--text); }
+pre.diff .line { display: block; }
+pre.diff .add, pre.diff .del { display: block; min-width: max-content; }
+form.panel .grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }

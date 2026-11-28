@@ -30,9 +30,14 @@ class DiffSource(enum.StrEnum):
 
 @dataclass(frozen=True)
 class Capabilities:
+    # The device computes the diff and validates the candidate.
     device_side_diff: bool
+    # apply(confirm_timeout=...) reverts on the device unless confirm() is called.
     commit_confirm: bool
-    native_rollback: bool
+    # rollback(previous_config) can restore the pre-change config.
+    rollback: bool
+    # apply(replace=True) is supported.
+    replace: bool = True
 
 
 @dataclass
@@ -45,7 +50,8 @@ class DiffResult:
 
 @dataclass
 class ApplyResult:
-    applied: bool
+    # The diff that was actually committed.
+    diff: str
     # True while a commit-confirm timer is running and confirm() is still needed.
     pending_confirm: bool = False
     output: str = ""
@@ -59,7 +65,11 @@ class DeviceTarget:
     port: int | None = None
     username: str | None = None
     password: str | None = None
+    enable_secret: str | None = None
     extra: dict[str, str] = field(default_factory=dict)
+
+    def __repr__(self) -> str:  # never print secrets
+        return f"DeviceTarget({self.hostname!r}, {self.host!r}, {self.platform.value})"
 
 
 class DriverError(Exception):
@@ -92,12 +102,13 @@ class DeviceDriver(abc.ABC):
     ) -> ApplyResult:
         """Apply the candidate. With confirm_timeout, revert unless confirm() is called."""
 
-    @abc.abstractmethod
-    def confirm(self) -> None: ...
+    def confirm(self) -> None:
+        """Keep a change applied with confirm_timeout. Opens its own session if needed."""
+        raise DriverError(f"{self.platform.value} does not support commit-confirm")
 
-    @abc.abstractmethod
-    def rollback(self) -> None:
-        """Return the device to the configuration it had before apply()."""
+    def rollback(self, previous_config: str) -> ApplyResult:
+        """Restore previous_config (the running config captured before apply)."""
+        raise DriverError(f"{self.platform.value} has no automatic rollback")
 
     def __enter__(self) -> DeviceDriver:
         self.connect()

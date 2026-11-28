@@ -167,6 +167,99 @@ function json(method: string, body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
+export type ChangeStatus =
+  | 'draft'
+  | 'dry_running'
+  | 'ready'
+  | 'applying'
+  | 'pending_confirm'
+  | 'applied'
+  | 'partially_applied'
+  | 'failed'
+  | 'rolling_back'
+  | 'rolled_back'
+
+export type TargetStatus =
+  | 'pending'
+  | 'diffing'
+  | 'no_changes'
+  | 'changes'
+  | 'diff_failed'
+  | 'applying'
+  | 'applied'
+  | 'pending_confirm'
+  | 'drifted'
+  | 'apply_failed'
+  | 'skipped'
+  | 'rolling_back'
+  | 'rolled_back'
+  | 'rollback_failed'
+
+export interface PlatformInfo {
+  platform: Platform
+  supported: boolean
+  device_side_diff: boolean
+  commit_confirm: boolean
+  rollback: boolean
+  replace: boolean
+  candidate_format: string
+}
+
+export interface ChangeTarget {
+  id: number
+  device_id: number | null
+  device_name: string
+  host: string | null
+  platform: Platform | null
+  status: TargetStatus
+  dry_run_diff: string | null
+  diff_source: 'device' | 'text' | null
+  warnings: string[]
+  applied_diff: string | null
+  rollback_diff: string | null
+  output: string | null
+  error: string | null
+  applied_at: string | null
+  has_previous_config: boolean
+}
+
+export interface ChangeSummary {
+  id: number
+  title: string
+  created_by: string
+  created_at: string
+  group_name: string | null
+  mode: 'merge' | 'replace'
+  status: ChangeStatus
+  applied_by: string | null
+  applied_at: string | null
+  device_count: number
+}
+
+export interface Change extends ChangeSummary {
+  description: string | null
+  group_id: number | null
+  candidate: string
+  stop_on_failure: boolean
+  confirm_timeout: number | null
+  confirm_deadline: string | null
+  dry_run_at: string | null
+  rolled_back_by: string | null
+  rolled_back_at: string | null
+  targets: ChangeTarget[]
+}
+
+export interface ChangeCreate {
+  title: string
+  description?: string
+  mode: 'merge' | 'replace'
+  candidate: string
+  device_ids: number[]
+  group_id: number | null
+  stop_on_failure: boolean
+  confirm_timeout: number | null
+}
+
 export const api = {
   async login(username: string, password: string): Promise<void> {
     const body = new URLSearchParams({ username, password })
@@ -201,4 +294,11 @@ export const api = {
   createGroup: (body: { name: string; description?: string; filters: Filters }) =>
     request<Group>('/api/groups', json('POST', body)),
   deleteGroup: (id: number) => request<void>(`/api/groups/${id}`, { method: 'DELETE' }),
+
+  platforms: () => request<PlatformInfo[]>('/api/platforms'),
+  changes: () => request<ChangeSummary[]>('/api/changes'),
+  change: (id: number) => request<Change>(`/api/changes/${id}`),
+  createChange: (body: ChangeCreate) => request<Change>('/api/changes', json('POST', body)),
+  changeAction: (id: number, action: 'dry-run' | 'apply' | 'confirm' | 'rollback') =>
+    request<Change>(`/api/changes/${id}/${action}`, { method: 'POST' }),
 }

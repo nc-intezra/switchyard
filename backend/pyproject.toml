@@ -18,6 +18,8 @@ dependencies = [
     "python-multipart>=0.0.9",
     "cryptography>=43",
     "httpx>=0.27",
+    "napalm>=5.0",
+    "netmiko>=4.4",
 ]
 
 [project.optional-dependencies]

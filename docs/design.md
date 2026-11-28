@@ -99,11 +99,11 @@ How each platform is driven:
 
 | Platform | Transport | Dry-run | Rollback |
 | --- | --- | --- | --- |
-| Juniper Junos | NAPALM (NETCONF) | Device-side `commit check` + `show \| compare` | `commit confirmed`, `rollback 1` |
-| Cisco IOS / IOS-XE | NAPALM (SSH, SCP) | NAPALM `compare_config` | Archive / `configure replace` |
-| Cisco NX-OS | NAPALM `nxos_ssh` | NAPALM `compare_config` | Checkpoint / rollback |
-| Extreme EXOS | Netmiko (SSH), custom driver | Switchyard-side text diff | Saved config re-apply |
-| Netgate TNSR | RESTCONF (httpx) | Switchyard-side diff of the data model | Saved config re-apply |
+| Juniper Junos | NAPALM (NETCONF) | Device-side load + compare, then discard | Saved config replace; `commit confirmed` |
+| Cisco IOS / IOS-XE | NAPALM (SSH, SCP) | NAPALM `compare_config` | Saved config via `configure replace`; `revert timer` |
+| Cisco NX-OS | NAPALM `nxos_ssh` | NAPALM `compare_config` | Saved config via checkpoint replace |
+| Extreme EXOS | Netmiko (SSH), custom driver | Switchyard-side text diff (new commands) | None: undo with a new change |
+| Netgate TNSR | RESTCONF (httpx) | Switchyard-side diff of the JSON data | Saved config `PUT` back |
 | UniFi OS (v1.1) | UniFi controller API | Controller-side preview | Controller backup |
 
 Where the device can't compute a diff itself, the GUI labels the dry-run as a
@@ -113,8 +113,17 @@ Drivers are tested against recorded device output (fixtures), since CI has no
 lab hardware. A later step can add a lab test target (containerlab with vJunos
 or similar) for the platforms that have virtual images.
 
+Before applying, Switchyard saves each device's running config (encrypted,
+like credentials) and runs the diff again. If the diff no longer matches the
+dry-run, the device changed in the meantime and is marked "changed since
+dry-run" instead of being applied. Rollback replaces the config with the saved
+one. Commit-confirm (IOS and Junos) asks the device to revert by itself after
+1 to 60 minutes unless the change is confirmed in Switchyard.
+
 Ansible is an alternate runner behind the same change service: a change can
 target a playbook instead of a driver, and the result is recorded the same way.
+It moved out of step 3 into a follow-up, because the direct drivers cover all
+five v1 platforms.
 
 ## 6. Inventory and groups
 
@@ -134,8 +143,8 @@ the key can be rotated by re-encrypting stored values with a new one.
 ## 7. Change workflow
 
 1. Operator picks a target: a device or a group.
-2. Operator supplies a candidate: a config snippet, a full config, or a
-   template rendered per device with NetBox data.
+2. Operator supplies a candidate: a config snippet to merge, or a full config
+   to replace. (Templates rendered per device with NetBox data come later.)
 3. Switchyard runs `diff` on every target and shows per-device results.
 4. Operator applies. Switchyard applies with a concurrency limit and an
    optional stop-on-first-failure, using commit-confirm where available.
@@ -182,7 +191,7 @@ checks the served certificate.
 | --- | --- |
 | 1 | This document, repo scaffold, auth (local + LDAP, roles), audit log, metrics, frontend login, GUI TLS, Docker Compose, CI |
 | 2 | NetBox sync, groups, local inventory, encrypted device credentials |
-| 3 | Driver interface implementations, dry-run, apply, rollback, Ansible runner |
+| 3 | Driver interface implementations, dry-run, apply, rollback (Ansible runner moved to a follow-up) |
 | 4 | GUI for devices, groups, diff/apply workflow, TIA-606-C datacenter map |
 
 Every pull request includes a screenshot of the functionality it adds or

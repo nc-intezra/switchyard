@@ -37,6 +37,27 @@ architecture, the device driver interface and the delivery plan.
 
 ![Devices](docs/screenshots/step2/1-devices.png)
 
+### Step 3: changes with dry-run, apply and rollback
+
+- A change is a config snippet (merge) or a full config (replace) for hand-picked
+  devices or a group. Saving it changes nothing on the devices.
+- The dry-run asks every device what would change and shows each diff. IOS,
+  NX-OS and Junos compute it on the device through NAPALM; EXOS (SSH) and TNSR
+  (RESTCONF) get a text comparison, labelled as such.
+- Apply runs on the devices the dry-run said would change, a few at a time,
+  optionally stopping at the first failure. A device whose config changed since
+  the dry-run is skipped. Any operator can apply; there is no second approval.
+- Commit-confirm on IOS and Junos: the device reverts by itself unless you
+  confirm in time. Rollback restores the config saved before the change
+  (all platforms except EXOS).
+- Every create, dry-run, apply, confirm and rollback is in the audit log, with
+  the diff applied to each device.
+
+Drivers are tested against faked device responses; they have not been run
+against real hardware yet.
+
+![Dry-run before apply](docs/screenshots/step3/3-dry-run-and-apply.png)
+
 ## Run it
 
 ```sh
