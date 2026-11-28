@@ -1,6 +1,6 @@
 [project]
 name = "switchyard"
-version = "1.0.0"
+version = "1.1.0"
 description = "GUI network configurator for enterprise switches and routers"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.12"
