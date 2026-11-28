@@ -1,7 +1,8 @@
 name: Packages
 
 # Builds the .deb and .rpm packages, installs each on a clean system to check
-# it works, and on a v* tag publishes them in a GitHub release.
+# it works, and on a v* tag publishes them, with the PDF guides, in a GitHub
+# release.
 on:
   push:
     tags: ["v*"]
@@ -112,9 +113,27 @@ jobs:
       - name: Remove
         run: dnf remove -y switchyard
 
+  guides:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core libpango-1.0-0 libpangoft2-1.0-0
+      - run: pip install -r docs/guides/requirements.txt
+      - run: python docs/guides/build.py --out dist/guides
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guides
+          path: dist/guides/
+          if-no-files-found: error
+
   release:
     if: github.ref_type == 'tag'
-    needs: [build, test-deb, test-rpm]
+    needs: [build, test-deb, test-rpm, guides]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -123,6 +142,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: packages
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: guides
           path: dist
       - name: Publish the release
         env:
