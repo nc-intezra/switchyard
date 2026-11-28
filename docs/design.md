@@ -159,9 +159,23 @@ rollbacks are logged too.
 
 Rack locations use TIA-606-C grid identifiers: floor space and grid
 coordinates, `fs.XXYY` (for example `1A.AJ05` for floor 1, room A, column AJ,
-row 05). The map is configurable per room: grid size, column/row labelling,
-and which cells hold racks. Each rack cell links to its NetBox rack, so
-clicking a rack shows its devices and lets you target them.
+row 05). Columns are one or two letters, rows two digits.
+
+A floor plan is one room (floor space) at a site: its first column and column
+count, first row and row count, and which cells are not rack positions (cold
+and hot aisles, cooling, power, walls or columns, doors, reserved space).
+Admins create and edit plans in the Map tab and mark cells by clicking them.
+
+Each rack's position comes from its NetBox facility ID when that is a
+TIA-606-C ID, or from a position set in Switchyard, which overrides NetBox and
+survives syncs. An ID with a floor space goes to the plan for that floor space
+at the rack's site; an ID without one uses the plan whose NetBox location
+matches the rack's. Racks that can't be placed are listed under the map with
+the reason (not a TIA-606-C ID, no plan for the room, outside the grid, on a
+marked cell, or a cell another rack already holds).
+
+Clicking a rack shows its devices top of rack first and starts a change for
+them. Rack links elsewhere in the GUI open the map on that rack.
 
 ## 9. Observability and API
 
@@ -192,7 +206,7 @@ checks the served certificate.
 | 1 | This document, repo scaffold, auth (local + LDAP, roles), audit log, metrics, frontend login, GUI TLS, Docker Compose, CI |
 | 2 | NetBox sync, groups, local inventory, encrypted device credentials |
 | 3 | Driver interface implementations, dry-run, apply, rollback (Ansible runner moved to a follow-up) |
-| 4 | GUI for devices, groups, diff/apply workflow, TIA-606-C datacenter map |
+| 4 | GUI polish (overview, light/dark/system themes, start changes from devices, groups and racks), TIA-606-C datacenter map |
 
 Every pull request includes a screenshot of the functionality it adds or
 removes (see `.github/pull_request_template.md`).

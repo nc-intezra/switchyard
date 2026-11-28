@@ -1,33 +1,17 @@
-import pytest
 from pydantic import SecretStr
 from sqlalchemy import select
 
 from switchyard.core.secrets import SecretBox, generate_key
 from switchyard.models import Credential
-from tests.conftest import ADMIN_PASSWORD, VIEWER_PASSWORD, build_client, login, make_settings
+from tests.conftest import (
+    ADMIN_PASSWORD,
+    KEY,
+    VIEWER_PASSWORD,
+    build_client,
+    login,
+    make_settings,
+)
 from tests.fake_netbox import TOKEN, FakeNetBox
-
-KEY = generate_key()
-
-
-@pytest.fixture
-def netbox():
-    return FakeNetBox()
-
-
-@pytest.fixture
-def inv(netbox):
-    settings = make_settings(
-        credential_key=SecretStr(KEY),
-        netbox_url="https://netbox.test",
-        netbox_token=SecretStr(TOKEN),
-        netbox_sync_interval_minutes=0,
-    )
-    with build_client(settings) as c:
-        c.app.state.netbox_transport = netbox.transport()
-        c.admin = login(c, "admin", ADMIN_PASSWORD)
-        c.viewer = login(c, "viewer", VIEWER_PASSWORD)
-        yield c
 
 
 def sync(c):

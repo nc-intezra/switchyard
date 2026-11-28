@@ -45,8 +45,10 @@ class Rack(Base):
     site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
     # NetBox location (room, cage, row). Free text; groups filter on it.
     location: Mapped[str | None] = mapped_column(String(255))
-    # NetBox "facility ID". Step 4 maps this to a TIA-606-C grid position.
+    # NetBox "facility ID", read as a TIA-606-C grid position (1A.AJ05) when it is one.
     facility_id: Mapped[str | None] = mapped_column(String(64))
+    # Grid position set in Switchyard; overrides facility_id. Syncs leave it alone.
+    grid_position: Mapped[str | None] = mapped_column(String(32))
     u_height: Mapped[int | None] = mapped_column(Integer)
 
     site: Mapped[Site] = relationship()

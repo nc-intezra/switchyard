@@ -9,6 +9,9 @@ import CredentialsPage from './pages/Credentials'
 import DevicesPage from './pages/Devices'
 import ExternalServicesPage from './pages/ExternalServices'
 import GroupsPage from './pages/Groups'
+import MapPage from './pages/Map'
+import OverviewPage from './pages/Overview'
+import { ThemeMenu } from './theme'
 import { hasRole } from './ui'
 
 function LoginPage() {
@@ -85,11 +88,13 @@ function Shell() {
           </NavLink>
           <NavLink to="/devices">Devices</NavLink>
           <NavLink to="/groups">Groups</NavLink>
+          <NavLink to="/map">Map</NavLink>
           <NavLink to="/changes">Changes</NavLink>
           {hasRole(user, 'operator') && <NavLink to="/credentials">Credentials</NavLink>}
           <NavLink to="/external-services">External services</NavLink>
           <NavLink to="/audit">Audit log</NavLink>
         </nav>
+        <ThemeMenu />
         <span className="muted">
           {user.display_name ?? user.username} · {user.role}
         </span>
@@ -101,18 +106,6 @@ function Shell() {
         <Outlet />
       </main>
     </div>
-  )
-}
-
-function Overview() {
-  return (
-    <section>
-      <h2>Overview</h2>
-      <p className="muted">
-        Browse devices synced from NetBox, build device groups, manage device credentials, and
-        push config changes with a dry-run first. The datacenter map arrives in the next step.
-      </p>
-    </section>
   )
 }
 
@@ -165,9 +158,10 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route element={<Shell />}>
-            <Route index element={<Overview />} />
+            <Route index element={<OverviewPage />} />
             <Route path="/devices" element={<DevicesPage />} />
             <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/map" element={<MapPage />} />
             <Route path="/changes" element={<ChangesPage />} />
             <Route path="/changes/:id" element={<ChangeDetailPage />} />
             <Route path="/credentials" element={<CredentialsPage />} />

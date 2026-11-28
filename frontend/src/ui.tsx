@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { PLATFORM_LABELS } from './api'
 import type { Device, Role, User } from './api'
 
@@ -27,18 +28,18 @@ export function Chip({ children, tone }: { children: ReactNode; tone?: 'warn' | 
 
 export function PlatformCell({ device }: { device: Device }) {
   if (device.platform) return <>{PLATFORM_LABELS[device.platform]}</>
-  if (device.netbox_platform)
-    return <Chip tone="warn">Unsupported: {device.netbox_platform}</Chip>
+  if (device.netbox_platform) return <Chip tone="warn">Unsupported: {device.netbox_platform}</Chip>
   return <Chip tone="warn">No platform</Chip>
 }
 
 export function RackCell({ device }: { device: Device }) {
   if (!device.rack) return <span className="muted">—</span>
+  const position = device.rack.grid_position ?? device.rack.facility_id
   return (
-    <>
+    <Link to={`/map?rack=${device.rack.id}`} className="plain" title="Show on the map">
       {device.rack.name}
-      {device.rack.facility_id && <span className="muted"> · {device.rack.facility_id}</span>}
-    </>
+      {position && <span className="muted"> · {position}</span>}
+    </Link>
   )
 }
 

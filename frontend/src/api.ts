@@ -54,6 +54,7 @@ export interface Rack {
   site_id: number
   location: string | null
   facility_id: string | null
+  grid_position: string | null
 }
 
 export interface Device {
@@ -260,6 +261,62 @@ export interface ChangeCreate {
   confirm_timeout: number | null
 }
 
+export type FeatureKind =
+  | 'cold_aisle'
+  | 'hot_aisle'
+  | 'cooling'
+  | 'power'
+  | 'structure'
+  | 'door'
+  | 'reserved'
+
+export interface FloorPlan {
+  id: number
+  site_id: number
+  site_name: string
+  name: string
+  floor_space: string
+  location: string | null
+  first_column: string
+  column_count: number
+  first_row: number
+  row_count: number
+  features: Record<string, FeatureKind>
+  rack_count: number
+}
+
+export interface MapDevice {
+  id: number
+  name: string
+  platform: Platform | null
+  role: string | null
+  rack_position: number | null
+  has_credential: boolean
+}
+
+export interface MapRack {
+  id: number
+  name: string
+  location: string | null
+  facility_id: string | null
+  grid_position: string | null
+  u_height: number | null
+  cell: string | null
+  label: string | null
+  source: 'netbox' | 'switchyard' | null
+  problem: string | null
+  floor_plan_id: number | null
+  devices: MapDevice[]
+}
+
+export interface FloorPlanMap {
+  plan: FloorPlan
+  columns: string[]
+  rows: string[]
+  racks: MapRack[]
+  unplaced: MapRack[]
+}
+
 export const api = {
   async login(username: string, password: string): Promise<void> {
     const body = new URLSearchParams({ username, password })
@@ -294,6 +351,17 @@ export const api = {
   createGroup: (body: { name: string; description?: string; filters: Filters }) =>
     request<Group>('/api/groups', json('POST', body)),
   deleteGroup: (id: number) => request<void>(`/api/groups/${id}`, { method: 'DELETE' }),
+
+  floorPlans: () => request<FloorPlan[]>('/api/floor-plans'),
+  floorPlanMap: (id: number) => request<FloorPlanMap>(`/api/floor-plans/${id}/map`),
+  createFloorPlan: (body: Record<string, unknown>) =>
+    request<FloorPlan>('/api/floor-plans', json('POST', body)),
+  updateFloorPlan: (id: number, body: Record<string, unknown>) =>
+    request<FloorPlan>(`/api/floor-plans/${id}`, json('PATCH', body)),
+  deleteFloorPlan: (id: number) => request<void>(`/api/floor-plans/${id}`, { method: 'DELETE' }),
+  rackPlacement: (id: number) => request<MapRack>(`/api/racks/${id}/placement`),
+  setRackPosition: (id: number, grid_position: string | null) =>
+    request<MapRack>(`/api/racks/${id}/position`, json('PUT', { grid_position })),
 
   platforms: () => request<PlatformInfo[]>('/api/platforms'),
   changes: () => request<ChangeSummary[]>('/api/changes'),

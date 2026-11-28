@@ -78,6 +78,7 @@ from switchyard.models.changes import (  # noqa: E402
     ChangeTarget,
     TargetStatus,
 )
+from switchyard.models.datacenter import FloorPlan  # noqa: E402
 from switchyard.models.inventory import (  # noqa: E402
     Credential,
     Device,
@@ -89,6 +90,7 @@ from switchyard.models.inventory import (  # noqa: E402
 )
 
 __all__ = [
+    "FloorPlan",
     "Change",
     "ChangeMode",
     "ChangeStatus",

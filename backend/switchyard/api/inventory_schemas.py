@@ -32,6 +32,7 @@ class RackOut(BaseModel):
     site_id: int
     location: str | None
     facility_id: str | None
+    grid_position: str | None = None
     u_height: int | None
 
 
