@@ -55,12 +55,29 @@ TLS modes are the same as the Docker install: `internal` (Caddy's own CA),
 
 ```sh
 switchyard version
+sudo switchyard check                 # check settings, database and API
 sudo switchyard migrate               # apply migrations by hand
 switchyard generate-key               # new credential key, for rotation
 sudo switchyard rotate-credentials    # re-encrypt with the newest key
 ```
 
 Logs: `journalctl -u switchyard-api -u switchyard-web`.
+
+## If sign-in fails
+
+`sudo switchyard check` tests the settings, the database connection, the
+migrations, whether anyone can sign in, and whether the API answers, and says
+how to fix each problem. If the sign-in page says the API isn't running,
+`switchyard-web` is up but `switchyard-api` isn't. Most often that's the
+database: the user or database doesn't exist yet, PostgreSQL isn't running, or
+the password in `SWITCHYARD_DATABASE_URL` is wrong. Characters like
+`@ : / % #` in the password must be percent-encoded there (`@` is `%40`).
+
+```sh
+sudo switchyard check
+systemctl status switchyard-api
+sudo journalctl -u switchyard-api -n 50 --no-pager
+```
 
 ## Upgrade and remove
 

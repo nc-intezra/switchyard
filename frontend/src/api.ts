@@ -147,6 +147,11 @@ export class ApiError extends Error {
   }
 }
 
+export const API_DOWN =
+  "The Switchyard API isn't running or can't be reached. An administrator can find " +
+  'out why with "sudo switchyard check" on the server, or from the API container ' +
+  'logs on a Docker install.'
+
 const TOKEN_KEY = 'switchyard.token'
 
 // sessionStorage: the token is gone when the tab closes, and expires server-side.
@@ -162,13 +167,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) headers.set('Authorization', `Bearer ${token}`)
   const resp = await fetch(path, { ...init, headers })
   if (!resp.ok) {
-    let message = resp.statusText
+    let message = ''
     try {
       const body = await resp.json()
       if (typeof body.detail === 'string') message = body.detail
     } catch {
       // not JSON
     }
+    // A 502-504 with no API error body comes from the web proxy: the API behind it
+    // is down. HTTP/2 responses have no status text, so always say something.
+    if (!message && resp.status >= 502 && resp.status <= 504) message = API_DOWN
+    if (!message) message = `${resp.statusText || 'Request failed'} (HTTP ${resp.status})`
     throw new ApiError(resp.status, message)
   }
   if (resp.status === 204) return undefined as T
