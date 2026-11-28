@@ -53,3 +53,19 @@ class AuditEventOut(BaseModel):
     client_addr: str | None
     detail: dict | None
     message: str | None
+
+
+class ApiTokenInfo(BaseModel):
+    """A user's API token, without the secret."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    prefix: str
+    created_at: datetime
+    last_used_at: datetime | None
+
+
+class ApiTokenCreated(ApiTokenInfo):
+    """Returned once, when the token is generated. Store it now: it isn't shown again."""
+
+    token: str

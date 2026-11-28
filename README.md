@@ -17,7 +17,7 @@ architecture, the device driver interface and the delivery plan.
 - Admin API for local users
 - Append-only audit log of sign-ins and user changes
 - OpenAPI spec at `/api/openapi.json`, interactive docs at `/api/docs`
-- Prometheus metrics at `/metrics`
+- Prometheus metrics at `/metrics`, protected by per-user API tokens
 - React GUI with sign-in and the audit log
 - HTTPS for the GUI through Caddy, with a cert from Caddy's local CA, over
   ACME (Let's Encrypt or an enterprise ACME CA), or from files your enterprise
@@ -124,10 +124,41 @@ docker compose cp web:/data/caddy/pki/authorities/local/root.crt switchyard-root
 The `caddy_data` volume holds that CA and any issued certificates. Back it up
 and don't delete it, or every client will need the new root.
 
-`/metrics` is served without authentication so Prometheus can scrape it.
-If the GUI is reachable by untrusted clients, limit who can reach `/metrics`,
-for example with a firewall rule or a `remote_ip` matcher in
-`frontend/caddy/entrypoint.sh`.
+## Prometheus metrics
+
+`/metrics` needs a per-user API token, sent as `Authorization: Bearer <token>`.
+Requests without a valid token get `401`.
+
+1. In the GUI, click your username in the top bar and choose **Generate token**
+   under *Metrics API token*. Copy it: it is shown only once. Switchyard stores
+   only a SHA-256 hash of it.
+2. Save it where Prometheus can read it, for example
+   `/etc/prometheus/switchyard.token` (mode `0400`, owned by the Prometheus user).
+3. Add a scrape job:
+
+```yaml
+scrape_configs:
+  - job_name: switchyard
+    scheme: https
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/switchyard.token
+    static_configs:
+      - targets: ['switchyard.example.com']
+    # With the default `internal` TLS mode, trust Caddy's root (see above):
+    # tls_config:
+    #   ca_file: /etc/prometheus/switchyard-root.crt
+```
+
+Check it with `curl -H "Authorization: Bearer $(cat switchyard.token)" https://switchyard.example.com/metrics`.
+
+Each user has at most one token. **Regenerate** replaces it (the old one stops
+working at once) and **Revoke** removes it. An admin can revoke anyone's token
+with `DELETE /api/users/{id}/api-token`. Creating, regenerating and revoking a
+token are recorded in the audit log. A token only opens `/metrics`, not the rest
+of the API, and stops working when its user is disabled. Any role can have one,
+so a dedicated low-privilege `viewer` account for Prometheus works well.
 
 ## Develop
 

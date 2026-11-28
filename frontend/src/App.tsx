@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { AccountButton } from './account'
 import { api, ApiError } from './api'
 import type { AuditEvent } from './api'
 import { AuthProvider, useAuth } from './auth'
@@ -95,9 +96,7 @@ function Shell() {
           <NavLink to="/audit">Audit log</NavLink>
         </nav>
         <ThemeMenu />
-        <span className="muted">
-          {user.display_name ?? user.username} · {user.role}
-        </span>
+        <AccountButton user={user} />
         <button className="link" onClick={logout}>
           Sign out
         </button>

@@ -180,7 +180,9 @@ them. Rack links elsewhere in the GUI open the map on that rack.
 ## 9. Observability and API
 
 - OpenAPI spec at `/api/openapi.json`, interactive docs at `/api/docs`.
-- Prometheus metrics at `/metrics`: HTTP request counts and latency, login
+- Prometheus metrics at `/metrics`, which requires a per-user API token
+  (`Authorization: Bearer`, stored as a SHA-256 hash, managed from the account
+  panel opened by clicking the username): HTTP request counts and latency, login
   outcomes, and (later) change and job counts per platform and outcome.
 - Health check at `/api/health`.
 

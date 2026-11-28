@@ -70,6 +70,26 @@ class AuditEvent(Base):
     message: Mapped[str | None] = mapped_column(Text)
 
 
+class ApiToken(Base):
+    """A user's long-lived API token, for machine clients such as Prometheus.
+
+    One per user. Only a SHA-256 hash of the token is stored; the token itself
+    is shown once, when it is generated.
+    """
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    # First characters of the token, shown so users can tell tokens apart.
+    prefix: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 # Imported last so its models register on Base and can use utcnow.
 from switchyard.models.changes import (  # noqa: E402
     Change,
@@ -90,6 +110,7 @@ from switchyard.models.inventory import (  # noqa: E402
 )
 
 __all__ = [
+    "ApiToken",
     "FloorPlan",
     "Change",
     "ChangeMode",

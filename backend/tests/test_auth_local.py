@@ -100,6 +100,9 @@ def test_logins_are_audited(client, viewer_headers):
 
 def test_metrics_endpoint(client, viewer_headers):
     client.get("/api/auth/me", headers=viewer_headers)
-    body = client.get("/metrics").text
+    token = client.post("/api/auth/me/api-token", headers=viewer_headers).json()["token"]
+    resp = client.get("/metrics", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+    body = resp.text
     assert 'switchyard_logins_total{outcome="success",source="local"}' in body
     assert 'route="/api/auth/me"' in body
