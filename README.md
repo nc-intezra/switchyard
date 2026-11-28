@@ -21,6 +21,8 @@ architecture, the device driver interface and the delivery plan.
   ACME (Let's Encrypt or an enterprise ACME CA), or from files your enterprise
   CA issued
 
+![Audit log](docs/screenshots/step1/3-audit-log.png)
+
 ## Run it
 
 ```sh
@@ -90,8 +92,6 @@ After changing models, create a migration with
 
 Every pull request must include a screenshot of the functionality it adds
 or removes. The pull request template has a section for it.
-
-![Audit log](docs/screenshots/step1/3-audit-log.png)
 
 ## License
 
