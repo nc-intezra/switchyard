@@ -61,6 +61,13 @@ jobs:
           path: dist
       - name: Install the .deb
         run: sudo apt-get install -y ./dist/switchyard_*_amd64.deb
+      - name: Check reports the unconfigured install
+        run: |
+          out=$(sudo switchyard check || true)
+          echo "$out"
+          echo "$out" | grep -q 'CHANGE-ME placeholder'
+          echo "$out" | grep -q 'API not answering'
+          if sudo switchyard check >/dev/null; then echo "::error::check passed unconfigured"; exit 1; fi
       - name: Configure and start
         run: |
           f=/etc/switchyard/switchyard.env
@@ -81,6 +88,7 @@ jobs:
           curl -skf -X POST https://localhost/api/auth/login \
             -d username=admin -d password=ci-admin-password | grep -q access_token
           echo "Signed in to the packaged install."
+          sudo switchyard check
       - name: Service logs
         if: always()
         run: sudo journalctl -u switchyard-api -u switchyard-web --no-pager | tail -100

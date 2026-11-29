@@ -21,7 +21,9 @@ from switchyard.core.config import get_settings  # noqa: E402
 from switchyard.core.db import Base  # noqa: E402
 
 target_metadata = Base.metadata
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# The ini values go through configparser interpolation, so a percent-encoded
+# password (p%40ss for p@ss) must have its % doubled or alembic won't start.
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
