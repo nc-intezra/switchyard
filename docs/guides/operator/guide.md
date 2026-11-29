@@ -130,7 +130,7 @@ change for the group. When you save a change for a group, Switchyard records
 the group's members at that moment. Later NetBox changes don't add devices to
 a change that already exists.
 
-Editing and deleting groups is done through the API in 1.1.0 (`PATCH` and
+Editing and deleting groups is done through the API in 1.1.1 (`PATCH` and
 `DELETE /api/groups/{id}`). Every group change is in the audit log.
 
 # Making a change
@@ -195,7 +195,7 @@ set system ntp server 10.0.0.1
 set system ntp server 10.0.0.2
 ```
 
-**Mixed-vendor targets get the same text.** In 1.1.0 one candidate goes to
+**Mixed-vendor targets get the same text.** In 1.1.1 one candidate goes to
 every device in the change. If a group mixes vendors, make one change per
 platform, for example with a group that also filters on Platform.
 

@@ -263,7 +263,7 @@ Switchyard left it alone) or *Skipped*. The *Operator Guide* lists them all.
 <!-- index: External services tab; NetBox!sync status -->
 
 **External services** lists the systems Switchyard reads from or reports to.
-In 1.1.0 that is NetBox.
+In 1.1.1 that is NetBox.
 
 ![External services](../../screenshots/step2/8-external-services.png)
 
