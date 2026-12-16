@@ -5,7 +5,7 @@ device or a whole group at a time, with a dry-run of every change before it is
 applied.
 
 Platforms: Cisco IOS / IOS-XE, Cisco NX-OS, Juniper Junos, Extreme EXOS and
-Netgate TNSR. The current release is 1.1.0; see
+Netgate TNSR. The current release is 1.1.1; see
 [Releases](https://github.com/nc-intezra/switchyard/releases) for the .deb and
 .rpm packages and the release notes. See [docs/design.md](docs/design.md) for the
 architecture, the device driver interface and the delivery plan.
@@ -84,7 +84,7 @@ against real hardware yet.
 ### From a .deb or .rpm
 
 ```sh
-sudo apt install ./switchyard_1.1.0-1_amd64.deb      # or: sudo dnf install ./switchyard-1.1.0-1.x86_64.rpm
+sudo apt install ./switchyard_1.1.1-1_amd64.deb      # or: sudo dnf install ./switchyard-1.1.1-1.x86_64.rpm
 sudoedit /etc/switchyard/switchyard.env            # database, hostname, TLS, first admin
 sudo systemctl enable --now switchyard.target
 ```

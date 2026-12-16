@@ -11,8 +11,8 @@ Download the package and `SHA256SUMS` from the GitHub release, check it, then:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-sudo apt install ./switchyard_1.1.0-1_amd64.deb        # Debian, Ubuntu
-sudo dnf install ./switchyard-1.1.0-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
+sudo apt install ./switchyard_1.1.1-1_amd64.deb        # Debian, Ubuntu
+sudo dnf install ./switchyard-1.1.1-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
 ```
 
 The install creates a `switchyard` system user, `/var/lib/switchyard` for

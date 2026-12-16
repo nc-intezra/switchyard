@@ -21,7 +21,7 @@ and routers, one device or a whole group at a time. Every change gets a
 dry-run first, which asks each device what would change and shows the diff.
 Only then can it be applied.
 
-Version 1.1.0 supports these platforms:
+Version 1.1.1 supports these platforms:
 
 | Platform | How Switchyard talks to it |
 | --- | --- |
@@ -137,8 +137,8 @@ download, and install it:
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-sudo apt install ./switchyard_1.1.0-1_amd64.deb      # Debian, Ubuntu
-sudo dnf install ./switchyard-1.1.0-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
+sudo apt install ./switchyard_1.1.1-1_amd64.deb      # Debian, Ubuntu
+sudo dnf install ./switchyard-1.1.1-1.x86_64.rpm     # RHEL, Rocky, Alma, Fedora
 ```
 
 The install:
@@ -203,9 +203,14 @@ Then start Switchyard and check it:
 sudo systemctl enable --now switchyard.target
 systemctl status switchyard-api switchyard-web
 curl -k https://localhost/api/health
+sudo switchyard check
 ```
 
-`/api/health` returns `{"status": "ok", "version": "1.1.0"}`. Open
+`switchyard check` tests the settings, the database connection, the
+migrations, whether anyone can sign in and whether the API answers. It marks
+each problem `FAIL` and says how to fix it.
+
+`/api/health` returns `{"status": "ok", "version": "1.1.1"}`. Open
 `https://<SWITCHYARD_HOSTNAME>` and sign in with the bootstrap admin.
 
 ## With Docker Compose
@@ -214,7 +219,7 @@ curl -k https://localhost/api/health
 From a checkout of the repository at the release tag:
 
 ```sh
-git clone --branch v1.1.0 https://github.com/nc-intezra/switchyard
+git clone --branch v1.1.1 https://github.com/nc-intezra/switchyard
 cd switchyard
 cp .env.example .env
 ```
@@ -436,7 +441,7 @@ the directory, so it works even when the domain controllers are down.
 ## Local accounts
 <!-- index: local accounts; users!create; users!deactivate; passwords!local -->
 
-In 1.1.0 local accounts are managed through the API; there is no Users page in
+In 1.1.1 local accounts are managed through the API; there is no Users page in
 the GUI yet. Use the interactive API docs at `https://<host>/api/docs`
 (click **Authorize** and sign in), or `curl`:
 
@@ -565,7 +570,7 @@ These slugs are built in:
 | `juniper_junos` | `junos`, `juniper-junos`, `juniper` |
 | `extreme_exos` | `exos`, `extreme-exos`, `extremexos`, `switch-engine` |
 | `netgate_tnsr` | `tnsr`, `netgate-tnsr` |
-| `unifi_os` | `unifi`, `unifi-os`, `ubiquiti-unifi` (listed, but no driver in 1.1.0) |
+| `unifi_os` | `unifi`, `unifi-os`, `ubiquiti-unifi` (listed, but no driver in 1.1.1) |
 
 Slugs that don't match show under **Unsupported platforms** on the External
 services tab, and those devices can't be picked for a change. If one is really
@@ -610,7 +615,7 @@ names `SWITCHYARD_CREDENTIAL_KEY`, and new credentials can't be saved.
    their dry-run.
 
 To change a password, update the credential with `PATCH
-/api/credentials/{id}` (the GUI only adds and deletes them in 1.1.0); every
+/api/credentials/{id}` (the GUI only adds and deletes them in 1.1.1); every
 device that uses it picks up the new one. A credential still assigned to
 devices can't be deleted: the error lists the devices to move to another
 credential first.
@@ -717,7 +722,7 @@ Racks that can't be placed are listed under the map with the reason:
 `GET /api/health` needs no sign-in and returns the status and version:
 
 ```json
-{"status": "ok", "version": "1.1.0"}
+{"status": "ok", "version": "1.1.1"}
 ```
 
 Point your load balancer or uptime monitor at it.
@@ -884,7 +889,9 @@ off. Delete them by hand to remove everything.
 
 | Symptom | Likely cause and fix |
 | --- | --- |
-| `switchyard-api` won't start | Check `journalctl -u switchyard-api`. Usually the database URL or password, or PostgreSQL not running |
+| Sign-in says *the Switchyard API isn't running* | `switchyard-web` is up but `switchyard-api` isn't. Run `sudo switchyard check` |
+| `switchyard-api` won't start | Run `sudo switchyard check` and `journalctl -u switchyard-api`. Usually the database user or database doesn't exist yet, the password in `SWITCHYARD_DATABASE_URL` is wrong or still `CHANGE-ME`, or PostgreSQL isn't running. Percent-encode `@ : / % #` in the password |
+| Nobody can sign in on a new install | No admin exists yet. Set `SWITCHYARD_BOOTSTRAP_ADMIN_USERNAME` and `_PASSWORD` and restart `switchyard-api` |
 | `switchyard-web` won't start | In `files` mode, `tls.crt` or `tls.key` is missing or unreadable by the `switchyard` group |
 | Prometheus gets `401` from `/metrics` | No token, a revoked or regenerated token, or its user is deactivated. Generate a new one |
 | Browser warns about the certificate | In `internal` mode, the CA root isn't trusted yet. Otherwise `SWITCHYARD_HOSTNAME` doesn't match the name in the browser |
@@ -906,6 +913,7 @@ The packages install a `switchyard` command. It reads
 | Command | What it does |
 | --- | --- |
 | `switchyard version` | Print the installed version |
+| `sudo switchyard check` | Check the settings, database, migrations, admin accounts and API, and say how to fix what's wrong |
 | `sudo switchyard migrate` | Apply database migrations |
 | `switchyard generate-key` | Print a new credential key |
 | `sudo switchyard rotate-credentials` | Re-encrypt all credentials with the first key in `SWITCHYARD_CREDENTIAL_KEY` |
